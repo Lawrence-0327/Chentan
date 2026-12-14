@@ -1,0 +1,65 @@
+dialog.wiki{width:min(1180px,100vw)}
+.wiki .atlas{display:grid;grid-template-columns:minmax(190px,24%) minmax(0,1fr);gap:6%;align-items:start;margin-top:35px}
+.tree,.margin,.wiki .controls{border-top:1px solid var(--ink)}
+.tree>.bar,.categoryOps{padding:6px 0}
+.branches button{display:flex;justify-content:space-between;align-items:center;width:100%;border-top:1px solid var(--line);text-align:left;gap:8px;letter-spacing:1px}
+.branches button[aria-pressed=true],#format .chosen,#suggest .selected{background:var(--ink);color:var(--bg)}
+.branches small{padding:0 8px;color:inherit}
+.wiki .controls #lookup{min-width:125px;max-width:none;flex:1}
+.wiki .result{display:block;width:100%;text-align:left;border-top:1px solid var(--line);padding:22px 0}
+.result span{float:right;font-size:12px;letter-spacing:2px}
+.result strong{font:24px var(--song);display:block;margin:8px 0}
+.result div{color:var(--mut);font-size:13px}
+.vacant{margin:56px 0;padding:30px 0;border-block:1px solid var(--line)}
+.catForm{max-width:540px}
+.margin{padding-top:18px;position:sticky;top:80px;max-height:80vh;overflow:auto}
+.wiki .wikiLink{display:block;text-align:left;font-size:13px}
+.paper h2{font-size:clamp(32px,4vw,60px);margin:16px 0}
+.paper dl{border-top:1px solid var(--line);padding:12px 0;margin:0}
+.paper dd{white-space:pre-wrap}
+.wiki .abstract{font:18px/2 var(--song);padding-bottom:24px;border-bottom:1px solid var(--line)}
+.wiki .metaRow,.wiki .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.wiki .metaRow{grid-template-columns:1fr 2fr 1fr}
+.wiki .titleInput{border:0;border-block:1px solid var(--line);font:32px var(--song);padding:14px 0}
+.wiki textarea{height:80px;resize:vertical}
+.wiki .pair textarea{height:48px;flex:1;min-width:0;margin:0}
+.wiki .pair .bar{align-self:start;margin:7px 0}
+#format{display:flex;flex-wrap:wrap;gap:3px;background:var(--bg);border-block:1px solid var(--ink);position:sticky;top:50px;padding:8px 0;z-index:2}
+#format button{font-size:13px;padding:6px 9px}
+#format button:hover{background:var(--line)}
+#prose .tiptap{outline:none;font:16px/1.95 "Noto Sans CJK SC",sans-serif;overflow-wrap:anywhere;white-space:pre-wrap}
+#compose .tiptap{min-height:320px;padding:12px 6px;scroll-margin-top:200px}
+#prose p{margin:0 0 12px}
+#prose :is(h1,h2,h3){font:26px/1.6 var(--song);letter-spacing:1px;white-space:normal;margin:22px 0 10px}
+#prose h2{font-size:22px}
+#prose h3{font-size:19px}
+#prose blockquote{border-left:2px solid var(--ink);padding-left:20px;font-family:var(--song);margin:20px 0}
+#prose hr{border:0;border-top:1px solid var(--line);margin:30px 0}
+#prose img{max-height:70vh;cursor:zoom-in}
+#prose .ref,#prose a{cursor:pointer;color:inherit;border-bottom:1px solid var(--ink);text-decoration:none}
+#prose .ref:after{content:' ↗';font-size:11px}
+#prose .lost{text-decoration:line-through;color:var(--mut)}
+#prose table{border-collapse:collapse;table-layout:fixed;width:100%;margin:18px 0}
+#prose td,#prose th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+#prose th,#prose .selectedCell{background:color-mix(in srgb,var(--mut) 12%,transparent)}
+#prose .ProseMirror-selectednode{outline:1px solid var(--ink)}
+.footnote{padding:16px 0;border-top:1px solid var(--line)}
+#suggest{position:fixed;z-index:10;border:1px solid var(--ink);background:var(--bg);width:min(300px,78vw);max-height:226px;overflow:auto}
+#suggest button{display:block;width:100%;text-align:left;padding:12px}
+@media(max-width:780px){
+.wiki .atlas{display:flex;flex-direction:column;gap:24px}
+.atlas>div{width:100%}
+.wiki .article{flex-direction:column-reverse}
+.margin{position:static;max-height:none}
+.branches{max-height:168px;overflow:auto}
+.wiki .metaRow,.wiki .pair{grid-template-columns:1fr;gap:0}
+.wiki .controls #lookup{flex-basis:100%}
+.wiki .controls select{flex:1}
+#format{top:48px}
+#format button{font-size:12px;padding:5px}
+#compose .pair textarea{margin-bottom:10px}
+}
+@media(max-width:970px){
+  #sky{pointer-events:none}
+  #sky button{pointer-events:auto}
+}

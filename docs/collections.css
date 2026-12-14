@@ -1,0 +1,40 @@
+.moduleLinks{border-block:1px solid var(--line);margin:10px 0}
+.moduleLinks button{width:100%;display:flex;align-items:center;gap:18px;border-top:1px solid var(--line);padding:15px 0;letter-spacing:2px}
+.moduleLinks button:first-child{border-top:0}
+.moduleLinks button small:last-child{margin-left:auto}
+.collectionTitle{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ink);flex-wrap:wrap;margin:18px 0}
+.collectionFilters{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:12px}
+.collectionFilters :is(input,select){min-width:0;font-size:13px;padding:10px}
+.registerRow{display:grid;grid-template-columns:36px 94px 1.4fr 1fr 36px;align-items:center;gap:24px;width:100%;border-top:1px solid var(--line);text-align:left;font:13px var(--song)}
+.registerRow strong{display:block;font:24px var(--song);letter-spacing:2px;margin:8px 0}
+.registerRow small{display:block;margin:6px 0}
+.registerRow img,.symbol{display:grid;place-items:center;width:94px;height:94px;object-fit:cover;filter:grayscale(1)}
+.symbol{border:1px solid var(--line);border-radius:50%;font:42px serif;position:relative}
+.symbol:before,.symbol:after{content:"";position:absolute;background:var(--line);width:115%;height:1px;z-index:-1}
+.symbol:after{transform:rotate(90deg)}
+.registerRow:hover img{filter:none}
+.registerRow>span:last-child{text-align:right}
+.coordinates{font:13px monospace;letter-spacing:1px}
+#crossLinks .pair,.edge{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+.edge{grid-template-columns:1.35fr 1fr auto;border-top:1px solid var(--line);padding:12px 0}
+#crossLinks :is(input,select){min-width:0;margin:6px 0;font-size:14px}
+#crossLinks .pair{margin-top:12px}
+#connect{border-bottom:1px solid currentColor}
+.edgeNote{display:block;line-height:2;margin-top:10px}
+#pictures .photoRow>div{align-self:center}
+#coordinates p{font-size:13px;color:var(--mut)}
+@media(max-width:760px){
+.collectionFilters{grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px}
+.collectionFilters input{grid-column:1/-1}
+.collectionFilters :is(input,select){margin:0}
+.collectionTitle{padding-bottom:14px}
+.collectionTitle h2{margin:12px 0}
+.registerRow{grid-template-columns:65px minmax(0,1fr) 32px;gap:6px 16px}
+.registerRow>small{display:none}
+.registerRow img,.symbol{width:58px;height:58px;font-size:26px}
+.registerRow strong{font-size:20px}
+.registerRow>span:nth-child(4){grid-row:2;grid-column:2/-1}
+#crossLinks .pair{grid-template-columns:1fr;gap:0}
+.edge{grid-template-columns:1fr auto;gap:4px 12px}
+.edge>span{grid-column:1/-1}
+}

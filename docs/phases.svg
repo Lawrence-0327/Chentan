@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220" fill="none" stroke="#101010">
+<defs><pattern id="scale" width="8" height="10" patternUnits="userSpaceOnUse"><path d="M0 0v10"/></pattern></defs>
+<g stroke-width=".65"><path d="M12 110H788M400 0V220M180 45v130M620 45v130"/><ellipse cx="400" cy="110" rx="350" ry="58" transform="rotate(-8 400 110)"/><ellipse cx="400" cy="110" rx="265" ry="101" stroke-dasharray="2 5"/><circle cx="400" cy="110" r="94"/><circle cx="400" cy="110" r="88" stroke="url(#scale)" stroke-width="5"/></g>
+<g fill="#f5f5f3"><circle cx="78" cy="110" r="14"/><circle cx="180" cy="110" r="31"/><circle cx="280" cy="110" r="43"/><circle cx="400" cy="110" r="71"/><circle cx="520" cy="110" r="43"/><circle cx="620" cy="110" r="31"/><circle cx="722" cy="110" r="14"/></g>
+<g fill="#101010"><circle cx="400" cy="110" r="71"/><path d="M280 67a43 43 0 0 1 0 86a18 43 0 0 1 0-86M520 67a43 43 0 0 0 0 86a18 43 0 0 0 0-86M180 79a31 31 0 0 1 0 62a18 31 0 0 0 0-62M620 79a31 31 0 0 0 0 62a18 31 0 0 1 0-62"/><circle cx="400" cy="19" r="4"/><circle cx="400" cy="201" r="4"/></g>
+<g stroke="white" stroke-width=".8"><path d="M385 110h30M400 95v30"/><circle cx="400" cy="110" r="60" stroke-dasharray="1 4"/></g></svg>
