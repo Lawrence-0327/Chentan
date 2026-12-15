@@ -28,7 +28,7 @@ dialog h2{font:32px var(--song)}dialog button{padding:10px 0}dialog p{white-spac
 <main><div id="directory"></div><aside><small class=kicker>01　/　CHENTAN</small><h1 style="font-size:clamp(46px,5vw,82px)">世界档案</h1><div class=en>Atlas of Worlds</div>
 <div class="flex label"><div>世界索引 <small>WORLD INDEX</small></div><button title="新建世界" onclick="edit(0)">＋</button></div><div id=rows></div></aside>
 <div id=sky><canvas id=dust width=1680 height=1200></canvas><svg id=back viewBox="0 0 1000 1000"></svg><button id=globe title="进入世界" onclick="enter()"><canvas id=moon width=850 height=850></canvas></button><svg id=front viewBox="0 0 1000 1000"></svg><button id=call onclick="enter()"></button></div>
-<div id="constellation"></div><div class=pager><button title="上一个世界" id=prev onclick="choose(selected-1)"></button><span id=count></span><button title="下一个世界" id=next onclick="choose(selected+1)"></button></div></main>
+<div id="constellation"></div><div class=pager><button title="上一个世界" id=prev onclick="choose(selected-1)"></button><span id=count></span><button title="下一个世界" id=next onclick="choose(selected+1)"></button></div><button id="publishOrbit" onclick="Publication.open()"><small>PUBLICATION</small>档案出版</button></main>
 <footer><span>观测中　SYSTEM ONLINE</span><div class=scale></div><time id=clock></time></footer>
 <dialog id=panel></dialog>
 <link rel="stylesheet" href="wiki.css"><script src="writer.js"></script><script src="catalog.js"></script><script src="model.js"></script>
@@ -38,4 +38,4 @@ dialog h2{font:32px var(--song)}dialog button{padding:10px 0}dialog p{white-spac
 <script src="components.js"></script>
 <script src="visual.js"></script>
 <script src="connections.js"></script><script src="collections.js"></script><link rel="stylesheet" href="collections.css"><script src="desk.js"></script>
-<link rel="stylesheet" href="characters.css"><script src="characters.js"></script><script src="editor.js"></script><script src="wiki.js"></script><script src="compose.js"></script><link rel="stylesheet" href="studio.css"><script src="studio.js"></script><link rel="stylesheet" href="edition.css"><script src="charts.js"></script><script src="app.js"></script></body></html>
+<link rel="stylesheet" href="characters.css"><script src="characters.js"></script><script src="editor.js"></script><script src="wiki.js"></script><script src="compose.js"></script><link rel="stylesheet" href="studio.css"><script src="studio.js"></script><link rel="stylesheet" href="edition.css"><script src="charts.js"></script><link rel="stylesheet" href="publication.css"><script src="publication.js"></script><link rel="stylesheet" href="documents.css"><script src="word.js"></script><script src="documents.js"></script><script src="app.js"></script></body></html>

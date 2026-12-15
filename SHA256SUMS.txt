@@ -1,0 +1,2 @@
+e1d7d6e36ab4163fc00ea0b0b3c6d1fb894df939044e202d19ec7242f967a79a  Chentan-GitHub-1.2.zip
+cd571a8a8f8c2f5f05283d2bceb0f5579f2fe3dc085e2974beb9436d1f22c7dd  Chentan-Windows-1.2.0-patch.zip

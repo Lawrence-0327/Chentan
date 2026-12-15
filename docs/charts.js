@@ -93,7 +93,7 @@ ${[470,476,485,500,524,562,599].map(y=>'<path d="M0 '+y+'h500"/>').join('')}</g>
     <button class="solid" onclick="Desk.create('chapter')">＋ 新建章节</button><div class="rule">${branch('')||'<p>从第一章开始，或为已有章节建立支线。</p>'}</div></div></div>`)
   }
   function chapter(c){
-    const root=mount(`<div class="bar"><button onclick="Desk.route(6,'${c.worldId}')">← 故事编纂</button><button id="dropChapter">删除</button><button class="solid" onclick="Charts.write(Catalog.get('${c.id}'),'${c.worldId}')">编辑</button></div>
+    const root=mount(`<div class="bar"><button onclick="Desk.route(6,'${c.worldId}')">← 故事编纂</button><button onclick="Documents.open(Catalog.get('${c.id}'))">导出文档</button><button id="dropChapter">删除</button><button class="solid" onclick="Charts.write(Catalog.get('${c.id}'),'${c.worldId}')">编辑</button></div>
       <article class="manuscript"><small>CHAPTER　${pad(c.order)}　/　${esc(get(c.parentId)?.name||'主线')}</small><h2>${esc(c.name)}</h2><p>${esc(c.body)}</p></article>`)
     root.querySelector('#dropChapter').onclick=async()=>{if(await Desk.confirmBox('删除章节？子章节将暂时显示为主线。')){await Archive.save({...c,deleted:true});refresh();narrative(c.worldId)}}
   }

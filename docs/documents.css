@@ -1,0 +1,25 @@
+#panel:has(.book) .strip{display:none}
+#panel:has(.book){padding:10px 4%;--bg:#f5f5f3;--ink:#111;--line:#ccc;--mut:#666;color:var(--ink);background:var(--bg)}
+.pubTabs{display:flex;gap:28px;border-bottom:1px solid #bbb;margin-bottom:16px;font-size:14px}
+.pubTabs>*{padding:6px 0 10px;letter-spacing:.1em;font-weight:400}
+.pubTabs strong{border-bottom:2px solid;color:#111}
+.pubTabs button{color:#666}
+.book{display:grid;grid-template-columns:1.65fr 1fr;gap:4vw;padding-top:18px}
+.proof{background:#e6e6e4;position:sticky;top:15px;padding:32px 6%;overflow:auto;max-height:86vh;min-width:0}
+.settings{min-width:0;font-size:13px}
+.settings .duo{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+#panel .settings h2{font-size:32px;margin:0 0 3px}
+.settings h4{margin:14px 0 9px;padding-top:10px;font-weight:400;border-top:1px solid #bbb}
+#panel .settings select,#panel .settings input:not([type=radio],[type=checkbox]){min-width:0;width:100%;color:#111;font-size:14px;margin:2px 0;padding:7px 0;background:none;border:none;border-bottom:1px solid #bbb}
+#panel .settings label{display:flex;align-items:center;gap:8px;margin:3px 0;color:#222;cursor:pointer}
+#panel .settings input:is([type=radio],[type=checkbox]){width:auto;margin:0;accent-color:#111}
+#records{max-height:15vh;overflow:auto;margin:8px 0}
+#records span,#records small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#records small{margin-left:auto;max-width:45%}
+#records label{padding:5px 2px}
+#records label:has(:checked){background:#e9e9e7}
+#panel #bookHint{font-size:12px;margin:10px 0;line-height:1.6}
+#panel #saveBook{width:100%;padding:13px}
+@media(max-width:970px){.book{display:flex;flex-direction:column-reverse}.proof{position:relative;top:auto;max-height:none}}
+@media print{#printBook .leaf{max-width:none;padding:0;margin:0}#printBook .leaf header{display:flex;position:static}}
+

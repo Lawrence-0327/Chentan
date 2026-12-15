@@ -134,7 +134,7 @@ window.Wiki=(()=>{
     const inbound=back(r)
     const link=(id,label='')=>`<button class="wikiLink" data-jump="${id}">${esc(label||Model.kinds[get(id)?.kind])}　${esc(get(id)?.name||'已删除')} ↗</button>`
     const path=paths(r.worldId).find(([k])=>k===r.categoryId)?.[1]||'未分类'
-    const root=start(`<div class="bar actions"><button data-act="back">← ${returnList?Collections.types[r.kind]?.[0]||"设定百科":"世界观百科"}</button><button data-act="delete">删除</button><button class="solid" data-act="edit">编辑</button></div>
+    const root=start(`<div class="bar actions"><button data-act="back">← ${returnList?Collections.types[r.kind]?.[0]||"设定百科":"世界观百科"}</button><button onclick="Documents.open(Catalog.get('${r.id}'))">导出文档</button><button data-act="delete">删除</button><button class="solid" data-act="edit">编辑</button></div>
       <div class="atlas article"><div class="margin"><small>${Model.kinds[r.kind]} / ${r.id.slice(0,8)}</small><p>${esc(path)}</p>
       <strong>${esc(r.status)}</strong><p>${esc(r.tags)}</p><small>${r.updatedAt.slice(0,10)}</small>
       <h3 class="rule">关联档案</h3>${(r.links||[]).map(x=>link(x.target,x.label)).join('')||'—'}

@@ -16,6 +16,15 @@ function atomic(file,data){
  fs.writeFileSync(part,data,{flush:true})
  fs.renameSync(part,file)
 }
+ipcMain.handle('pdf',async(e,size)=>{
+ trusted(e)
+ if(!['A4','A5','B5'].includes(size))throw Error('无效页面尺寸')
+ const choice=await dialog.showSaveDialog(win,{title:'保存档案 PDF',defaultPath:'沉檀录-档案.pdf',filters:[{name:'PDF',extensions:['pdf']}]})
+ if(choice.canceled)return
+ if(!/\.pdf$/i.test(choice.filePath))throw Error('请选择 PDF 文件')
+ const data=await win.webContents.printToPDF({printBackground:true,preferCSSPageSize:true})
+ await fs.promises.writeFile(choice.filePath,data)
+})
 function trusted(e){
  if(e.senderFrame!==win.webContents.mainFrame||!e.senderFrame.url.startsWith(origin))throw Error('无效来源')
 }

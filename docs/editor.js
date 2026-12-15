@@ -54,7 +54,7 @@ const Editor=(()=>{
       <div class="identity"><label>${isTemplate?'模板名称':'角色名称'} *<input required name="name" value="${esc(r.name)}"></label>
       <label>所属世界<select name="worldId">${worldOptions(w)}</select></label>
       ${isTemplate?'':'<label>字段模板<select name="template"></select></label>'}</div>
-      <div class="writing"><div id="tabs"></div><div id="sheet"></div></div></form>`)
+      ${isTemplate?'':`<label>角色题词（选填）<input name="epigraph" maxlength="100" value="${esc(r.epigraph)}" placeholder="一句独白、台词或判词"></label>`}<div class="writing"><div id="tabs"></div><div id="sheet"></div></div></form>`)
     const form=root.querySelector('form'),sheet=form.querySelector('#sheet'),tabs=form.querySelector('#tabs'),status=form.querySelector('#status')
     function templateSelect(){
       if(!isTemplate)form.elements.template.innerHTML=options([['',record?'当前结构':'标准角色'],...templatesFor(r.worldId).map(t=>[t.id,t.name])],template)
@@ -133,7 +133,7 @@ const Editor=(()=>{
       else if('options' in d)r.fields[d.options].options=split(v)
       else if('rel' in d)r.relations[d.rel][d.key]=v
       else if('photo' in d)r.photos[d.photo][d.key]=v
-      else if(el.name==='name'||el.name==='body')r[el.name]=v
+      else if(el.name==='name'||el.name==='body'||el.name==='epigraph')r[el.name]=v
       else return
       mark()
     }

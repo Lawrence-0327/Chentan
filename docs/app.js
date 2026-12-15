@@ -88,6 +88,10 @@ function detail(k,i){
     '<small>'+id(k,i)+(k?'':'　/　世界概览')+'</small><h2>'+esc(r.name)+'</h2><small>'+esc(r.english)+'</small><p>'+esc(r.body)+'</p>'+
     (k?'<button onclick="detail(0,'+parent+')">所属世界　'+esc(worlds[parent].name)+' ↗</button>':overview(r,i)))
   displayImages(r)
+  const exportDoc=document.createElement('button')
+  exportDoc.textContent='导出文档'
+  exportDoc.onclick=()=>Documents.open(r)
+  panel.querySelector('section .flex').append(exportDoc)
 }
 function edit(k,i=-1,w=selected){
   if(k&&!worlds.length){show('<h2>请先创建世界</h2><button class=solid onclick="edit(0)">新建世界</button>');return}
@@ -152,7 +156,7 @@ function backupPanel(){
 Archive.init().then(()=>{
   const legacy=Archive.active().filter(r=>r.kind==='world')[Number(localStorage.currentWorld)]
   refresh(localStorage.selectedWorld||legacy?.id)
-  Desk.home();document.body.inert=false
+  Desk.home();document.body.inert=false;if(location.hash==="#publication")Publication.open();if(location.hash==="#documents")Documents.open()
 }).catch(e=>{
   document.body.inert=false
   show('<h2>档案读取失败</h2><p>原有数据未被重置。请检查存储权限或旧版数据格式，重新加载。</p><p>'+esc(e.message)+'</p><button onclick="location.reload()">重试</button>')

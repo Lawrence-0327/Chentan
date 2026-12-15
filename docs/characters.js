@@ -13,7 +13,7 @@ const Characters=(()=>{
       type:section>=2||section===1&&i>=4?'long':'text',value:({'英文名':r.english,'标签':r.tags})[key]||''})):[])
   }
   const vals=(r,k)=>r.fields?.find(f=>f.key===k&&!f.hidden)?.value||''
-  const keywords=r=>[r.name,r.body,r.tags,...(r.fields||[]).map(f=>f.value),...(r.photos||[]).map(p=>p.caption),...(r.relations||[]).flatMap(x=>Object.values(x))].join(' ').toLowerCase()
+  const keywords=r=>[r.name,r.body,r.epigraph,r.tags,...(r.fields||[]).map(f=>f.value),...(r.photos||[]).map(p=>p.caption),...(r.relations||[]).flatMap(x=>Object.values(x))].join(' ').toLowerCase()
   const world=r=>worlds.find(w=>w.id===r.worldId)
   const main=r=>Studio.main(r)
   const options=(pairs,current)=>pairs.map(([v,label])=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(label)}</option>`).join('')
@@ -153,12 +153,12 @@ const Characters=(()=>{
     }).join('')
     root.innerHTML=(`<div class="bar actions"><button data-action="back">← 角色库</button>
       <button data-action="favorite">${r.favorite?'★ 已收藏':'☆ 收藏'}</button><button data-action="copy">复制</button>
-      <button data-action="delete">删除</button><button class="solid" data-action="edit">编辑</button></div>
+      <button data-action="delete">删除</button><button class="solid" data-action="edit">编辑</button><button data-action="publish">导出</button></div>
       <div class="spread"><div class="portrait"><div class="bar"><small>FIG.　${id(1,people.indexOf(r))}</small>＋</div>
       ${photos.length?`<button class="hero" data-photo="${photos.findIndex(p=>p.id===main(r)?.id)}">${plate(r)}</button>`:plate(r)}
       <div class="bar"><button data-action="world">${esc(w.name)} ↗</button><small>${r.updatedAt.slice(0,10)}</small></div></div>
       <div class="reading"><small>PERSONAL ARCHIVE　 /　人物志</small><h2>${esc(r.name)}</h2>
-      <em>${esc(vals(r,'英文名'))}</em><p class="intro">${esc(r.body)}</p>${content||'<p>尚未填写设定。</p>'}</div></div>`)
+      <em>${esc(vals(r,'英文名'))}</em>${r.epigraph?`<blockquote>${esc(r.epigraph)}</blockquote>`:''}<p class="intro">${esc(r.body)}</p>${content||'<p>尚未填写设定。</p>'}</div></div>`)
     const original=root.querySelector('.hero img')
     if(original){
       const copy=original.cloneNode();copy.className='closeup';root.querySelector('.portrait').append(copy)
@@ -175,6 +175,7 @@ const Characters=(()=>{
         switch(d.action){
           case 'back':return library()
           case 'world':return detail(0,worlds.indexOf(w))
+          case 'publish':return Publication.open(r)
           case 'edit':return Editor.open(r,w.id)
           case 'favorite':return await update({...r,favorite:!r.favorite},()=>read(people.find(x=>x.id===r.id)))
           case 'copy':{
