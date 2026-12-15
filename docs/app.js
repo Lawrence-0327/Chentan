@@ -33,17 +33,19 @@ function inspect(i,on=true){
   if(!w)return
   sky.classList.toggle('inspect',on)
   call.innerHTML='<small>'+id(0,i)+'</small><b>'+esc(w.name)+'</b>'+diag+'<span id=info>角色 '+pad(people.filter(p=>p.worldId===w.id).length)+'</span>'
-  phase=i;paint()
+  phase=i;queuePaint()
 }
 function enter(){worlds.length?openWorld(selected):edit(0)}
+let openingWorld
 function openWorld(i){
-  choose(i)
+  clearTimeout(openingWorld)
+  if(i!==selected)choose(i)
   const target=worlds[i].id
   sky.classList.add('zoom')
-  setTimeout(()=>{
+  openingWorld=setTimeout(()=>{
     const index=worlds.findIndex(w=>w.id===target)
     if(!panel.open&&index>=0)detail(0,index)
-  },paused?0:420)
+  },paused?0:60)
 }
 function items(k,q='',worldId=null){
   return data(k).map((r,i)=>(!worldId||r.worldId===worldId)&&[r.name,r.body,r.tags,r.english,r.legacyCode,r.code||id(k,i),k?Characters.keywords(r):""].join(' ').toLowerCase().includes(q.toLowerCase())?
@@ -76,7 +78,7 @@ function overview(w,i){
       if(r.kind==='chapter')return '<button class="item" data-uid="'+r.id+'" onclick="Desk.visit(this.dataset.uid)">'+text+'</button>'
       if(Catalog.isPage(r))return '<button class="item recent" onclick="Wiki.read(Catalog.get(this.dataset.uid))" data-uid="'+r.id+'">'+text+'</button>'
       return index<0?'<div class=recent>'+text+'</div>':'<button class="item recent" onclick="edit('+k+','+index+')">'+text+'</button>'
-    }).join('')+'<button class=item onclick="Backup.download(worlds['+i+'].id).catch(failure)">导出此世界 ↓</button><button class=item onclick="Backup.download(worlds['+i+'].id,true).catch(failure)">导出此世界 ZIP ↓</button>'
+    }).join('')+'<button class=item onclick="Backup.download(worlds['+i+'].id).catch(failure)">备份此世界（JSON） ↓</button><button class=item onclick="Backup.download(worlds['+i+'].id,true).catch(failure)">备份此世界（ZIP） ↓</button>'
 }
 function detail(k,i){
   if(k)return Characters.read(people[i])
@@ -87,9 +89,14 @@ function detail(k,i){
     (Studio.cover(r)?'<img id=cover alt="世界封面">':'')+(r.emblem?'<img id=emblem alt="代表图">':'')+
     '<small>'+id(k,i)+(k?'':'　/　世界概览')+'</small><h2>'+esc(r.name)+'</h2><small>'+esc(r.english)+'</small><p>'+esc(r.body)+'</p>'+
     (k?'<button onclick="detail(0,'+parent+')">所属世界　'+esc(worlds[parent].name)+' ↗</button>':overview(r,i)))
+  const link=document.createElement('button')
+  link.className='atlasGate'
+  link.innerHTML='<span><small>WORLD　/　ATLAS</small>世界舆图</span><span>'+(Archive.mapPages(r).length?Archive.mapPages(r).length+' 张地图':'新建地图')+'　→</span>'
+  link.onclick=()=>Atlas.open(r.id)
+  panel.querySelector('section .flex').after(link)
   displayImages(r)
   const exportDoc=document.createElement('button')
-  exportDoc.textContent='导出文档'
+  exportDoc.textContent='档案出版 · 制作文档'
   exportDoc.onclick=()=>Documents.open(r)
   panel.querySelector('section .flex').append(exportDoc)
 }
@@ -137,8 +144,8 @@ async function removeEntry(k,i){
 }
 function backupPanel(){
   Desk.tool(5)
-  show('<h2>数据备份与恢复</h2><p>档案仅保存在当前浏览器。请定期下载备份，尤其在清除站点数据或更换设备前。</p><button class=solid onclick="Backup.download().catch(failure)">导出全部数据 ↓</button> <button onclick="Backup.download(null,true).catch(failure)">导出全部 ZIP ↓</button><p>JSON 和 ZIP 均含世界、角色、百科、灵感、素材、原图及软删除记录。ZIP 将原图单独存放。未分配世界的灵感只进入全量备份。单世界可在概览底部导出。</p>'+
-    '<form class=rule><label>导入备份<input type=file required accept=".json,.zip" name="source"></label><label>恢复方式<select name="mode"><option value="merge">合并导入（保留本地）</option><option value="replace">覆盖恢复（替换全部档案）</option></select></label><p>合并跳过未变化的世界。存在版本差异时保留独立副本，编号冲突自动重排。覆盖会移除备份外的全部档案，包括其他世界。</p><button class=solid>读取并恢复</button></form>')
+  show('<h2>数据备份与恢复</h2><p>备份用于恢复和迁移资料。制作可阅读、分享的文档或角色卡，请使用「档案出版」。档案仅保存在当前浏览器。请定期下载备份，尤其在清除站点数据或更换设备前。</p><button class=solid onclick="Backup.download().catch(failure)">备份全部数据（JSON） ↓</button> <button onclick="Backup.download(null,true).catch(failure)">完整备份（ZIP） ↓</button><p>JSON 和 ZIP 均含世界、角色、百科、灵感、素材、原图及软删除记录。ZIP 将原图单独存放。未分配世界的灵感只进入全量备份。单世界可在概览底部备份。</p>'+
+    '<form class=rule><label>导入备份<input type=file required accept=".json,.zip" name="source"></label><label>恢复方式<select name="mode"><option value="merge">合并导入（保留本地）</option><option value="replace">覆盖同 ID 世界（保留其他世界）</option></select></label><p>合并跳过未变化的世界。存在版本差异时保留独立副本，编号冲突自动重排。覆盖仅替换备份中同 ID 的世界及其中全部档案、同 ID 的未分配灵感。保留其他世界。</p><button class=solid>读取并恢复</button></form>')
   panel.querySelector('form').onsubmit=async e=>{
     e.preventDefault()
     const form=e.target, button=form.querySelector('button'), replace=form.elements.mode.value==='replace'
@@ -146,8 +153,12 @@ function backupPanel(){
     try{
       const incoming=await Backup.read(form.elements.source.files[0])
       if(!form.isConnected||!panel.open)return
-      if(replace&&!await Desk.confirmBox('将用 '+incoming.length+' 条记录替换全部本地数据。取消可先导出当前数据。确认覆盖？'))return
-      await Archive.restore(incoming,replace)
+      const roots=incoming.filter(r=>!r.worldId),ws=roots.filter(r=>r.kind==='world')
+      const affected=Archive.all().filter(r=>roots.some(x=>x.id===(r.worldId||r.id)))
+      const scope=ws.map(r=>r.name).join('、')||'仅未分配灵感'
+      const note=replace?'同 ID 范围内的 '+affected.length+' 条本地记录将被备份版本替换，包括备份之后新增的内容。其他世界保留。建议先备份。':'相同版本跳过，有差异的世界保留为副本。'
+      if(!await Desk.confirmBox(scope+' · 共 '+incoming.length+' 条，含角色 '+incoming.filter(r=>r.kind==='character').length+' 位、地图 '+ws.reduce((n,r)=>n+Archive.mapPages(r).length,0)+' 张。'+note,undefined,replace?'确认覆盖指定档案？':'合并导入预览'))return
+      if(!await Archive.restore(incoming,replace)){show('<h2>已跳过重复备份</h2><p>此版本已导入，没有新增副本。</p>');return}
       refresh()
       if(panel.open&&form.isConnected)show('<h2>恢复完成</h2><p>当前可见 '+worlds.length+' 个世界，'+people.length+' 位角色。</p><button class=solid onclick="list(0)">查看世界档案</button>')
     }catch(err){failure(err)}finally{button.disabled=false}
@@ -156,7 +167,7 @@ function backupPanel(){
 Archive.init().then(()=>{
   const legacy=Archive.active().filter(r=>r.kind==='world')[Number(localStorage.currentWorld)]
   refresh(localStorage.selectedWorld||legacy?.id)
-  Desk.home();document.body.inert=false;if(location.hash==="#publication")Publication.open();if(location.hash==="#documents")Documents.open()
+  Desk.home();document.body.inert=false;if(location.hash==="#atlas")Atlas.open(worlds[selected]?.id);if(location.hash==="#publication")Publication.open();if(location.hash==="#documents")Documents.open()
 }).catch(e=>{
   document.body.inert=false
   show('<h2>档案读取失败</h2><p>原有数据未被重置。请检查存储权限或旧版数据格式，重新加载。</p><p>'+esc(e.message)+'</p><button onclick="location.reload()">重试</button>')

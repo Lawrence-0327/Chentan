@@ -1,7 +1,7 @@
 const Model = (() => {
   const schema = 1
   const fields = {name:'世界名称', code:'世界编号', english:'英文名称', body:'世界简介', genre:'世界类型', theme:'核心主题', era:'时代背景', tags:'自定义标签', status:'创作状态', visual:'世界视觉主题'}
-  const images = {cover:'世界封面', emblem:'世界代表图'}
+  const images = {cover:'世界封面', emblem:'世界代表图',mapImage:'世界舆图底图'}
   const kinds = {world:'世界', character:'角色',template:'角色模板', entry:'设定', category:'分类', location:'地点', organization:'组织', event:'事件', asset:'素材',idea:'灵感',chapter:'章节'}
   function create(kind, name, worldId=null) {
     const now = new Date().toISOString()
@@ -66,6 +66,23 @@ const Model = (() => {
     }
     for(const r of records) if(r.kind!=='world' && !(r.kind==='idea'&&r.worldId===null) && ids.get(r.worldId)?.kind!=='world') invalid()
     for(const r of records){
+      if(r.maps!==undefined){
+        if(r.kind!=='world'||!Array.isArray(r.maps))invalid()
+        const seen=new Set([null])
+        for(const page of r.maps){
+          if(!page||typeof page.id!=='string'||!/^[a-f0-9-]{36}$/.test(page.id)||seen.has(page.id)||!seen.has(page.parent)||typeof page.name!=='string'||!page.name.trim()||!Array.isArray(page.atlas))invalid()
+          if(page.location!==null&&(ids.get(page.location)?.kind!=='location'||ids.get(page.location).worldId!==r.id))invalid()
+          if(page.mapImage&&(!(page.mapImage instanceof Blob)||!/^image\/(jpeg|png|webp|gif)$/.test(page.mapImage.type)))invalid()
+          seen.add(page.id)
+        }
+      }
+      for(const sheet of [r,...(r.maps||[])])if(sheet.atlas!==undefined){
+        if(r.kind!=='world'||!Array.isArray(sheet.atlas))invalid()
+        for(const m of sheet.atlas){
+          const t=ids.get(m.target)
+          if(!t||t.worldId!==r.id||!['character','event','location','organization'].includes(t.kind)||!/^[a-f0-9-]{36}$/.test(m.id)||!Array.isArray(m.points)||!m.points.length||m.points.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>100)))invalid()
+        }
+      }
       if(r.kind==='asset'&&!r.cover)invalid()
       if(r.kind==='idea'){
         if(!Array.isArray(r.photos||[])||(r.photos||[]).some(p=>!(p.blob instanceof Blob)||!/^image\/(png|jpeg|gif|webp)$/.test(p.blob.type)))invalid()
@@ -88,6 +105,10 @@ const Model = (() => {
           if(!p||p.kind!=='chapter'||p.worldId!==r.worldId||seen.has(id))invalid()
           seen.add(id);id=p.parentId
         }
+      }
+      if(r.kind==='world')for(const sheet of [r,...(r.maps||[])])if(sheet.mapAssetId){
+        const a=ids.get(sheet.mapAssetId)
+        if(a?.kind!=='asset'||a.worldId!==r.id||!sheet.mapImage)invalid()
       }
       Catalog.validate(r,ids,invalid)
       if(!['character','template'].includes(r.kind)) continue

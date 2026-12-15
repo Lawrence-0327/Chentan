@@ -165,7 +165,7 @@ function open(initial){
  const scope=bar.querySelector('[data-scope]')
  const flags={info:'基础与自定义字段',quote:'角色题词',body:'正文与摘要',links:'关系与引用',images:'图片与说明',ending:'角色结局',notes:'创作备注'}
  controls.innerHTML=`<div class="pubTabs"><button id="cardsTab">角色卡</button><strong>档案文档</strong></div>
- <h2>档案文档</h2><small>D O C U M E N T　 /　 0 2</small>
+ <h2>档案文档</h2><p>用于阅读与分享。迁移或恢复资料请使用「数据备份」。</p><small>D O C U M E N T　 /　 0 2</small>
  <h4>01　收录范围</h4>
  <div class="duo"><select aria-label="范围" id="batch"><option value="single">单份档案</option><option value="pick">自由多选</option><option value="world">完整世界</option><option value="all">全部可见档案</option></select>
  <select aria-label="类型" id="kind">${Characters.options([['','全部类型'],...kinds.map(k=>[k,Model.kinds[k]])],'')}</select></div>

@@ -1,5 +1,18 @@
 const Backup=(()=>{
   const {zipSync,unzipSync,strToU8,strFromU8}=ZipTools
+  async function pack(files){
+    let worker
+    try{
+      worker=new Worker('pack.js?v=137')
+      return await new Promise((resolve,reject)=>{
+        worker.onmessage=e=>resolve(e.data)
+        worker.onerror=e=>{e.preventDefault();reject(e)}
+        worker.onmessageerror=reject
+        worker.postMessage(files)
+      })
+    }catch{return zipSync(files,{level:1})}
+    finally{worker?.terminate()}
+  }
   function encode(blob){
     return new Promise((resolve,reject)=>{
       const reader=new FileReader()
@@ -11,6 +24,7 @@ const Backup=(()=>{
   function* images(records){
     for(const r of records){
       for(const key of Object.keys(Model.images))if(key in r)yield [r,key]
+      for(const m of r.maps||[])if(m.mapImage)yield [m,"mapImage"]
       for(const p of r.photos||[])yield [p,'blob']
     }
   }
@@ -32,7 +46,7 @@ const Backup=(()=>{
     }
     const json=JSON.stringify({format:'chentan',schema:Model.schema,exportedAt:new Date().toISOString(),records})
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(zip?new Blob([zipSync({...files,'archive.json':strToU8(json)},{level:1})],{type:'application/zip'}):new Blob([json],{type:'application/json'}))
+    a.href=URL.createObjectURL(zip?new Blob([await pack({...files,'archive.json':strToU8(json)})],{type:'application/zip'}):new Blob([json],{type:'application/json'}))
     a.download='沉檀录-'+(worldId?'单世界':'全部')+'-'+Date.now()+(zip?'.zip':'.json')
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),60000)

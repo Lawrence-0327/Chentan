@@ -35,7 +35,7 @@ const Store = (() => {
       tx.onabort=()=>reject(error||tx.error)
     })
   }
-  function commit(changes,replace=false){
+  function commit(changes,replace=false,remove=[]){
     const expected=revision
     return new Promise((resolve,reject)=>{
       const tx=db.transaction(['records','meta'],'readwrite')
@@ -43,6 +43,7 @@ const Store = (() => {
       rev.onsuccess=()=>{
         if(rev.result!==expected) return tx.abort()
         if(replace) records.clear()
+        for(const id of remove)records.delete(id)
         for(const r of changes) records.put(r)
         meta.put(expected+1,'revision')
       }

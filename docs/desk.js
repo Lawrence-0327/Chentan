@@ -6,7 +6,7 @@ const Desk=(()=>{
   const index={world:1,character:2,entry:3,location:3,organization:3,event:5,chapter:6,asset:7,idea:8}
   let page=0,scope='',aux=-1,activeRecord='',serial=0,touched=false
   const context=(n,w='',r=null)=>{page=n;scope=w;aux=-1;activeRecord=r?.id||''}
-  const get=id=>Archive.active().find(r=>r.id===id)
+  const get=id=>Archive.byId(id)
   const all=(k,w=scope)=>Archive.active().filter(r=>r.kind===k&&(!w||r.worldId===w))
   const opts=(w,any=true)=>Characters.options([...(any?[['','全部世界']]:[]),...worlds.map(x=>[x.id,x.displayNumber+'　'+x.name])],w)
   const book=(i)=>`<button data-page="${i}" onclick="Desk.route(${i})"><small>${pad(i)}</small>${names[i]}<small>${titles[i]}</small><span>↗</span></button>`
@@ -32,7 +32,7 @@ const Desk=(()=>{
     constellation.innerHTML=points.map(([x,y],j)=>`<button style="left:${x}%;top:${y}%" title="${names[j+1]}" onclick="Desk.route(${j+1})" data-point="${j+1}"><i></i>${pad(j+1)}</button>`).join('')
     for(const b of document.querySelectorAll('#books button,#constellation button')){
       const n=b.dataset.page||b.dataset.point
-      b.onmouseenter=b.onfocus=()=>{for(const x of document.querySelectorAll('#books button,#constellation button'))x.classList.toggle('pointed',(x.dataset.page||x.dataset.point)===n);phase=n-1;paint()}
+      b.onmouseenter=b.onfocus=()=>{for(const x of document.querySelectorAll('#books button,#constellation button'))x.classList.toggle('pointed',(x.dataset.page||x.dataset.point)===n);phase=n-1;queuePaint()}
       b.onmouseleave=b.onblur=()=>document.querySelectorAll('.pointed').forEach(x=>x.classList.remove('pointed'))
     }
     const nav=document.querySelector('header nav')
@@ -48,7 +48,7 @@ const Desk=(()=>{
   function art(){
     if(panel.open)panel.close()
     document.body.classList.remove('landing');theme(false);context(1)
-    document.querySelector('header nav').innerHTML='<button onclick="Desk.home()">← 观测台</button><button onclick="Desk.worldList()">列表管理</button><button onclick="Desk.utility(4)">回收站</button>'
+    document.querySelector('header nav').innerHTML='<button onclick="Desk.home()">← 观测台</button><button class="navAtlas" onclick="Atlas.open(worlds[selected]?.id)">世界舆图</button><button onclick="Desk.worldList()">列表管理</button><button onclick="Desk.utility(4)">回收站</button>'
     const jump=document.createElement('select')
     jump.id='jumpIndex';jump.setAttribute('aria-label','跨模块跳转')
     jump.innerHTML=Characters.options(names.slice(1).map((s,i)=>[i+1,s]),1)
@@ -63,7 +63,7 @@ const Desk=(()=>{
   }
   function worldList(){
     context(1)
-    show(`<div class="bar"><h2>世界档案</h2><button onclick="Desk.art()">艺术浏览</button><button onclick="Desk.utility(4)">回收站</button><button class="solid" onclick="edit(0)">＋ 新建世界</button></div><input type="search" placeholder="世界名称或编号" oninput="this.nextElementSibling.innerHTML=items(0,this.value)"><div>${items(0)||'暂无档案'}</div>${toolsLink}`)
+    show(`<div class="bar"><h2>世界档案</h2><button onclick="Atlas.open(worlds[selected]?.id)">世界舆图</button><button onclick="Desk.art()">艺术浏览</button><button onclick="Desk.utility(4)">回收站</button><button class="solid" onclick="edit(0)">＋ 新建世界</button></div><input type="search" placeholder="世界名称或编号" oninput="this.nextElementSibling.innerHTML=items(0,this.value)"><div>${items(0)||'暂无档案'}</div>${toolsLink}`)
   }
   function visit(id){
     const r=get(id)
@@ -149,9 +149,40 @@ const Desk=(()=>{
     if(k==='asset')return route(7,w)
     await Catalog.init(w);Compose.edit(null,w,'',k)
   }
+  function bin(){
+    const rows=Archive.all().filter(r=>r.deleted&&(!r.worldId||get(r.worldId))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))
+    show(`<small>ARCHIVE　/　TRASH　·　${rows.length}</small><h2>回收站</h2>
+      ${rows.length?`<div class="bar"><button id="pickTrash">全选</button><button id="purgeSelected" disabled>删除所选</button><button id="emptyTrash">清空回收站</button></div>
+      ${rows.map(r=>`<div class="binRow"><input type="checkbox" aria-label="选择${esc(r.name)}" value="${r.id}"><div><small>${esc(Model.kinds[r.kind])}　${esc(get(r.worldId)?.name||'')}</small><div>${esc(r.name)}</div></div><button data-undo="${r.id}">恢复</button><button data-purge="${r.id}">永久删除</button></div>`).join('')}`:'<div class="vacant">回收站为空</div>'}`)
+    if(!rows.length)return
+    const checks=[...panel.querySelectorAll('.binRow input')],pick=panel.querySelector('#pickTrash'),batch=panel.querySelector('#purgeSelected')
+    const selected=()=>checks.filter(c=>c.checked).map(c=>c.value)
+    function update(){
+      const n=selected().length
+      batch.disabled=!n;batch.textContent='删除所选（'+n+'）';pick.textContent=n===rows.length?'取消全选':'全选'
+    }
+    async function purge(ids,title){
+      try{
+        const plan=Archive.purgePlan(new Set(ids))
+        const names=rows.filter(r=>ids.includes(r.id)).map(r=>r.name)
+        const msg='将永久删除「'+names.slice(0,3).join('、')+'」'+(names.length>3?'等 '+names.length+' 项':'')+'。'+
+          (plan.total>ids.length?'包含世界下的档案及图片，共 '+plan.total+' 条记录。':'')+
+          (plan.affected?'将解除 '+plan.affected+' 条记录中的关联，正文引用保留为文字。':'')+'此操作无法撤销，建议先备份。'
+        if(!await confirmBox(msg,undefined,title))return
+        await plan.apply();refresh();utility(4)
+      }catch(e){failure(e)}
+    }
+    checks.forEach(c=>c.onchange=update)
+    pick.onclick=()=>{const next=selected().length!==rows.length;checks.forEach(c=>c.checked=next);update()}
+    batch.onclick=()=>purge(selected(),'永久删除所选档案？')
+    panel.querySelector('#emptyTrash').onclick=()=>purge(rows.map(r=>r.id),'清空整个回收站？')
+    panel.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>restore(b.dataset.undo))
+    panel.querySelectorAll('[data-purge]').forEach(b=>b.onclick=()=>purge([b.dataset.purge],'永久删除档案？'))
+  }
   function utility(i){
     aux=i;activeRecord=''
     if(i===0)return search()
+    if(i===4)return bin()
     if(i===5)return backupPanel()
     if(i===6)return settings()
     const rows=(i===4?Archive.all().filter(r=>r.deleted&&(r.kind==='world'||!r.worldId||get(r.worldId))):Archive.active().filter(r=>i===2||r.favorite)).filter(r=>r.kind!=='category').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))

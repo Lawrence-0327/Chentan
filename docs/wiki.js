@@ -54,21 +54,22 @@ window.Wiki=(()=>{
     const {w,cat='',trash=false}=state
     const cats=categories(w)
     const pages=(trash?Archive.all().filter(x=>x.deleted):Archive.active()).filter(r=>r.worldId===w&&isPage(r))
+    const mapCount=trash?0:Archive.mapPages(get(w)).length
     const branch=id=>cats.filter(x=>x.path.some(c=>c.id===id)).map(x=>x.id)
     const inside=(r,id)=>!id|| (id==='none'?!r.categoryId:branch(id).includes(r.categoryId))
-    const node=(id,title,level)=>`<button data-cat="${id}" style="padding-left:${level*14+4}px" aria-pressed="${cat===id}">${esc(title)}<small>${pad(pages.filter(r=>inside(r,id)).length)}</small></button>`
+    const node=(id,title,level)=>`<button data-cat="${id}" style="padding-left:${level*14+4}px" aria-pressed="${cat===id}">${esc(title)}<small>${pad(pages.filter(r=>inside(r,id)).length+(id?0:mapCount))}</small></button>`
     const root=start(`<div class="bar"><button data-act="world">← ${esc(get(w).name)}</button><button data-act="trash">${trash?'返回百科':'回收站'}</button><button class="solid" data-act="new">＋ 新建词条</button></div>
-    <h2>${trash?'已删除档案':'世界观百科'} <small>ENCYCLOPEDIA　/　${pad(pages.length)}</small></h2>
+    <h2>${trash?'已删除档案':'世界观百科'} <small>ENCYCLOPEDIA　/　${pad(pages.length+mapCount)}</small></h2>
     <div class="atlas"><div class="tree"><div class="bar"><strong>分类目录</strong><button data-act="add">＋ 分类</button></div>
-    <div class="branches">${node('','全部档案',0)}${cats.map(c=>node(c.id,c.name,c.path.length-1)).join('')}${node('none','未分类',0)}</div></div>
+    <div class="branches">${node('','全部档案',0)}${mapCount?`<button data-cat="maps" aria-pressed="${cat==='maps'}">地图设定<small>${pad(mapCount)}</small></button>`:''}${cats.map(c=>node(c.id,c.name,c.path.length-1)).join('')}${node('none','未分类',0)}</div></div>
     <div class="results"><div class="bar controls"><input type="search" id="lookup" value="${esc(state.q)}" placeholder="搜索标题、标签、正文…">
-    <select aria-label="类型筛选" id="which">${options([['','全部类型'],...names(kinds)],state.kind)}</select>
+    <select aria-label="类型筛选" id="which">${options([['','全部类型'],['map','地图设定'],...names(kinds)],state.kind)}</select>
     <select aria-label="状态筛选" id="progress">${options([['','全部状态'],...statuses.map(s=>[s,s])],state.status)}</select></div>
     ${get(cat)?`<div class="bar categoryOps"><strong>${esc(get(cat).name)}</strong><button data-act="child">＋ 子分类</button><button data-act="change">修改分类</button><button data-act="remove">删除分类</button></div>`:''}
     <div id="matches"></div></div></div>`)
     function draw(){
       const found=pages.filter(r=>inside(r,cat)&&(!state.kind||r.kind===state.kind)&&(!state.status||state.status===r.status)&&match(r,state.q||'')).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))
-      root.querySelector('#matches').innerHTML=found.map((r,i)=>`<button class="result" data-open="${r.id}"><small>${pad(i+1)} / ${Model.kinds[r.kind]}　${esc(get(r.categoryId)?.name||'未分类')}</small>
+      root.querySelector('#matches').innerHTML=(mapCount&&(!cat||cat==='maps')&&(!state.kind||state.kind==='map')&&!state.status?Atlas.results([get(w)],state.q||''):'')+found.map((r,i)=>`<button class="result" data-open="${r.id}"><small>${pad(i+1)} / ${Model.kinds[r.kind]}　${esc(get(r.categoryId)?.name||'未分类')}</small>
         <span>${trash?'恢复 ↺':esc(r.status)}</span><strong>${esc(r.name)}</strong><div>${esc(r.summary||r.tags||(r.doc?Catalog.text(r.doc):r.body).slice(0,80))}</div></button>`).join('')||'<div class="vacant"><small>＋　 00 / 00</small><h3>此处暂无档案</h3><p>可新建词条、地点、组织或事件，或调整筛选条件。</p></div>'
     }
     draw()
@@ -79,7 +80,7 @@ window.Wiki=(()=>{
       const d=e.target.closest('button')?.dataset
       if(!d)return
       try{
-        if('cat' in d){state.cat=d.cat;return list()}
+        if('cat' in d){if(d.cat==='maps'){state.kind='';state.status='';state.q=''}state.cat=d.cat;return list()}
         if(d.open){
           const record=pages.find(r=>r.id===d.open)
           if(!trash)return read(record)
@@ -134,7 +135,7 @@ window.Wiki=(()=>{
     const inbound=back(r)
     const link=(id,label='')=>`<button class="wikiLink" data-jump="${id}">${esc(label||Model.kinds[get(id)?.kind])}　${esc(get(id)?.name||'已删除')} ↗</button>`
     const path=paths(r.worldId).find(([k])=>k===r.categoryId)?.[1]||'未分类'
-    const root=start(`<div class="bar actions"><button data-act="back">← ${returnList?Collections.types[r.kind]?.[0]||"设定百科":"世界观百科"}</button><button onclick="Documents.open(Catalog.get('${r.id}'))">导出文档</button><button data-act="delete">删除</button><button class="solid" data-act="edit">编辑</button></div>
+    const root=start(`<div class="bar actions"><button data-act="back">← ${returnList?Collections.types[r.kind]?.[0]||"设定百科":"世界观百科"}</button>${!["location","organization"].includes(r.kind)?"":`<button onclick="Atlas.open('${r.worldId}','${r.id}')">在地图中查看</button>`}<button onclick="Documents.open(Catalog.get('${r.id}'))">导出文档</button><button data-act="delete">删除</button><button class="solid" data-act="edit">编辑</button></div>
       <div class="atlas article"><div class="margin"><small>${Model.kinds[r.kind]} / ${r.id.slice(0,8)}</small><p>${esc(path)}</p>
       <strong>${esc(r.status)}</strong><p>${esc(r.tags)}</p><small>${r.updatedAt.slice(0,10)}</small>
       <h3 class="rule">关联档案</h3>${(r.links||[]).map(x=>link(x.target,x.label)).join('')||'—'}

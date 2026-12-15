@@ -8,7 +8,7 @@ const Publication=(()=>{
   bar.querySelector('small').textContent='档案出版　/　PUBLICATION'
   bar.querySelector('[data-return]').onclick=()=>initial?Characters.read(initial):Desk.home()
   const check=(name,label,on=true)=>`<label><input type="checkbox" name="${name}" ${on?'checked':''}>${label}</label>`
-  box.innerHTML=`<figure><canvas aria-label="角色卡预览"></canvas></figure><div><div class="pubTabs"><strong>角色卡</strong><button id="documentsTab">档案文档</button></div><h2>角色设定卡</h2><small>E X P O R T　 S T U D I O</small>
+  box.innerHTML=`<figure><canvas aria-label="角色卡预览"></canvas></figure><div><div class="pubTabs"><strong>角色卡</strong><button id="documentsTab">档案文档</button></div><h2>角色设定卡</h2><p>用于阅读与分享。迁移或恢复资料请使用「数据备份」。</p><small>E X P O R T　 S T U D I O</small>
    <label>01　选择角色<select name="person"></select></label>
    <h4>02　排版模板</h4><div class="themes">${themes.map((t,i)=>`<button aria-pressed="${!i}"><i></i>${t}</button>`).join('')}</div>
    <h4>03　展示内容</h4><div class="duo">${check('title','姓名与英文名')+check('facts','身份、年龄、身高')+check('picture','角色主图')+check('quote','角色题词')+check('world','所属世界',false)+check('water','平铺水印',false)}</div>

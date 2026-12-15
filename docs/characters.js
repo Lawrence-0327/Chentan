@@ -25,7 +25,7 @@ const Characters=(()=>{
   function url(p){const u=URL.createObjectURL(p.blob);urls.push(u);return u}
   function picture(p){return `<img loading="lazy" alt="${esc(p.caption||p.type)}" src="${url(p)}">`}
   function plate(r){
-    if(main(r))return picture(main(r))
+    if(main(r))return r.focal?picture(main(r)).replace('<img ',`<img style="object-position:${Number(r.focal[0])}% ${Number(r.focal[1])}%" `):picture(main(r))
     const angle=parseInt(r.id.slice(0,4),16)%130-65
     return `<svg class="plate" viewBox="0 0 300 350" aria-label="角色轨道纹章">
     <g stroke-width=".6"><path d="M15 175H285M150 12V338" stroke-dasharray="2 4"/>
@@ -35,9 +35,73 @@ const Characters=(()=>{
     <path d="M98 211Q150 218 202 211" stroke="var(--bg)"/><ellipse cx="150" cy="175" rx="110" ry="74" transform="rotate(58 150 175)"/></g></g>
     <path d="M15 24h14m-7 -7v14M271 326h14m-7 -7v14"/></svg>`
   }
-  let state={view:localStorage.charView||'grid',sort:'updatedAt'}
+  let state={view:localStorage.charView||'grid',sort:localStorage.charSort||'updatedAt'}
   const filters=['标签','身份','阵营','生存状态','重要程度']
   const tokens=(r,k)=>String(vals(r,k)).split(k==='标签'?/[，,、;；\s]+/:/[，,、;；]+/).map(s=>s.trim()).filter(Boolean)
+  const ranked=(a,b)=>(a.rank??1e9)-(b.rank??1e9)||a.createdAt.localeCompare(b.createdAt)
+  function workshop(list){
+    const box=document.createElement('dialog')
+    box.className='decision charTools'
+    const group=new Set(list.map(r=>r.id)),order=people.slice().sort(ranked)
+    const rows=order.filter(r=>group.has(r.id)),checked=new Set()
+    box.innerHTML=`<small>CHARACTERS　/　INDEX</small><h3>排序与标签</h3>
+     <div class="bar"><button id="allChar">全选</button><select id="tagMode"><option value="add">添加标签</option><option value="remove">移除标签</option><option value="replace">替换标签</option></select></div>
+     <input id="tagText" placeholder="勾选角色后输入标签，逗号分隔"><div class="charRows"></div>
+     <div class="bar"><button id="abortChar">取消</button><button class="solid" id="saveChar">保存排序与标签</button></div>`
+    document.body.append(box)
+    const q=s=>box.querySelector(s)
+    function refreshRows(){
+      q('.charRows').innerHTML=rows.map((r,i)=>`<div class="rankRow"><label><input type="checkbox" ${checked.has(r.id)?'checked':''}>${esc(r.name)}<small>　${esc(world(r).name)}　${esc(r.tags||'')}</small></label><button aria-label="上移" ${i?'':'disabled'}>↑</button><button aria-label="下移" ${i===rows.length-1?'disabled':''}>↓</button></div>`).join('')
+      box.querySelectorAll('.rankRow').forEach((el,i)=>{
+        const r=rows[i]
+        el.querySelector('input').onchange=e=>e.target.checked?checked.add(r.id):checked.delete(r.id)
+        el.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{
+          const j=i+(k?1:-1)
+          ;[rows[i],rows[j]]=[rows[j],rows[i]];refreshRows()
+        })
+      })
+      q('#allChar').textContent=checked.size===rows.length?'取消全选':'全选'
+    }
+    refreshRows()
+    q('#allChar').onclick=()=>{if(checked.size===rows.length)checked.clear();else rows.forEach(r=>checked.add(r.id));refreshRows()}
+    q('#abortChar').onclick=()=>box.close()
+    q('#saveChar').onclick=async e=>{
+      const mode=q('#tagMode').value,split=v=>v.split(/[，,、;；\s]+/).filter(Boolean),tags=split(q('#tagText').value)
+      if(tags.length&&!checked.size)return Desk.notify('请先勾选角色。')
+      if(tags.length&&mode==='replace'&&!await Desk.confirmBox('替换所选 '+checked.size+' 位角色的全部标签？'))return
+      const reordered=order.filter(r=>group.has(r.id)).some((r,i)=>rows[i]!==r)
+      let index=0
+      const changes=[]
+      order.forEach((orig,rank)=>{
+        const r=group.has(orig.id)?rows[index++]:orig
+        const next=reordered?{...r,rank}:{...r}
+        if(tags.length&&checked.has(r.id)){
+          const old=split(r.tags||vals(r,'标签'))
+          next.tags=[...new Set(mode==='add'?old.concat(tags):mode==='remove'?old.filter(t=>!tags.includes(t)):tags)].join('，')
+          const fields=r.fields||defaults(r)
+          next.fields=fields.map(f=>f.key==='标签'?{...f,value:next.tags}:f)
+          if(!fields.some(f=>f.key==='标签'))next.fields.push({key:'标签',label:'标签',section:0,type:'text',value:next.tags})
+        }
+        if(r.rank!==next.rank||r.tags!==next.tags)changes.push({...next,updatedAt:new Date().toISOString()})
+      })
+      try{e.target.disabled=true;await Archive.batch(changes);refresh();state.sort=localStorage.charSort='rank';box.close();library()}
+      catch(err){e.target.disabled=false;failure(err)}
+    }
+    box.onclose=()=>box.remove();box.showModal()
+  }
+  function focusImage(r){
+    const box=document.createElement('dialog'),src=URL.createObjectURL(main(r).blob)
+    box.className='decision charTools'
+    box.innerHTML=`<small>PORTRAIT　/　FOCUS</small><h3>主图焦点</h3><img src="${src}" style="width:100%;height:35vh;object-fit:cover">
+    ${['水平','垂直'].map((v,i)=>`<label>${v}<input type="range" min="0" max="100" value="${Number(r.focal?.[i]??50)}"></label>`).join('')}
+    <div class="bar"><button>取消</button><button class="solid">保存焦点</button></div>`
+    document.body.append(box)
+    const values=()=>[...box.querySelectorAll('input')].map(n=>+n.value)
+    box.oninput=()=>box.querySelector('img').style.objectPosition=values().map(n=>n+'%').join(' ')
+    box.oninput();box.querySelector('button').onclick=()=>box.close()
+    box.querySelector('.solid').onclick=async()=>{try{await Archive.save({...r,focal:values()});refresh();box.close();read(people.find(x=>x.id===r.id))}catch(e){failure(e)}}
+    box.onclose=()=>{URL.revokeObjectURL(src);box.remove()};box.showModal()
+  }
   function library(scope){
     if(scope!==undefined)state={view:state.view,sort:state.sort,world:scope}
     Desk.context(2,state.world||'')
@@ -50,11 +114,11 @@ const Characters=(()=>{
       return `<select aria-label="${k}" data-filter="${k}">${options([['',k],...values.map(v=>[v,v])],state[k])}</select>`
     }).join('')
     const root=mount(`<div class="bar"><h2>${state.trash?'已删除角色':'角色档案'} <small>INDEX / <span id="total"></span></small></h2>
-      <button data-action="trash">${state.trash?'返回角色库':'回收站'}</button><button data-action="templates">角色模板</button>
+      <button data-action="trash">${state.trash?'返回角色库':'回收站'}</button>${state.trash?'':'<button data-action="workshop">排序与标签</button>'}<button data-action="templates">角色模板</button>
       <button class="solid" data-action="new">＋ 新建角色</button></div>
       <div class="bar controls"><input id="query" type="search" placeholder="检索姓名、标签、正文…" value="${esc(state.q)}">
       <select data-filter="world" aria-label="所属世界">${options([['','全部世界'],...worlds.map(w=>[w.id,w.name])],state.world)}</select>
-      <select data-filter="sort" aria-label="排序">${options([['updatedAt','最近修改'],['createdAt','最近创建'],['name','姓名排序']],state.sort)}</select>
+      <select data-filter="sort" aria-label="排序">${options([['updatedAt','最近修改'],['createdAt','最近创建'],['name','姓名排序'],['rank','自定义排序']],state.sort)}</select>
       <button data-action="fav" aria-pressed="${!!state.fav}">${state.fav?'★':'☆'} 收藏</button>
       <button data-action="view">${state.view==='grid'?'列表':'卡片'}视图</button></div>
       <div class="bar filters">${selects}<button data-action="clear">重置</button></div>
@@ -63,7 +127,7 @@ const Characters=(()=>{
       release()
       const matches=list.filter(r=>(!state.fav||r.favorite)&&filters.every(k=>!state[k]||tokens(r,k).includes(state[k]))&&
         keywords(r).includes((state.q||'').trim().toLowerCase()))
-        .sort((a,b)=>state.sort==='name'?a.name.localeCompare(b.name,'zh'):b[state.sort].localeCompare(a[state.sort]))
+        .sort((a,b)=>state.sort==='rank'?ranked(a,b):state.sort==='name'?a.name.localeCompare(b.name,'zh'):b[state.sort].localeCompare(a[state.sort]))
       root.querySelector('#total').textContent=pad(matches.length)
       root.querySelector('#shelf').innerHTML=matches.map(r=>`<article>
         <button class="entry" data-open="${r.id}"><span class="art">${plate(r)}</span>
@@ -77,7 +141,7 @@ const Characters=(()=>{
     root.onchange=e=>{
       const k=e.target.dataset.filter
       if(!k)return
-      state[k]=e.target.value
+      state[k]=e.target.value;if(k==='sort')localStorage.charSort=state[k]
       if(k==='world')library();else draw()
     }
     root.onclick=async e=>{
@@ -93,6 +157,7 @@ const Characters=(()=>{
           return
         }
         switch(d.action){
+          case 'workshop':return workshop([...root.querySelectorAll('[data-open]')].map(b=>all.find(r=>r.id===b.dataset.open)))
           case 'new':return Desk.create('character',state.world||'')
           case 'templates':return w?Editor.templates(w):edit(1)
           case 'trash':state.trash=!state.trash;break
@@ -132,7 +197,7 @@ const Characters=(()=>{
     if(state.trash||state.world&&state.world!==r.worldId)state={view:state.view,sort:state.sort,world:r.worldId}
     const related=Catalog.back(r)
     const link=target=>{
-      const obj=Archive.active().find(x=>x.id===target)
+      const obj=Archive.byId(target)
       return obj?`<button class="inline" data-link="${obj.id}">${esc(obj.name)} ↗</button>`:'已删除'
     }
     const attrs=(r.fields||[]).filter(f=>!f.hidden&&f.value?.length)
@@ -152,7 +217,7 @@ const Characters=(()=>{
       return section(i,html+(fields?'<div class="facts">'+fields+'</div>':''))
     }).join('')
     root.innerHTML=(`<div class="bar actions"><button data-action="back">← 角色库</button>
-      <button data-action="favorite">${r.favorite?'★ 已收藏':'☆ 收藏'}</button><button data-action="copy">复制</button>
+      ${main(r)?'<button data-action="focus">主图焦点</button>':''}<button data-action="favorite">${r.favorite?'★ 已收藏':'☆ 收藏'}</button><button data-action="copy">复制</button>
       <button data-action="delete">删除</button><button class="solid" data-action="edit">编辑</button><button data-action="publish">导出</button></div>
       <div class="spread"><div class="portrait"><div class="bar"><small>FIG.　${id(1,people.indexOf(r))}</small>＋</div>
       ${photos.length?`<button class="hero" data-photo="${photos.findIndex(p=>p.id===main(r)?.id)}">${plate(r)}</button>`:plate(r)}
@@ -166,9 +231,10 @@ const Characters=(()=>{
     root.onclick=async e=>{
       const d=e.target.closest('button')?.dataset
       if(!d)return
+      if(d.action==='focus')return focusImage(r)
       if(d.photo!==undefined)return preview(photos,+d.photo)
       if(d.link){
-        const target=Archive.active().find(x=>x.id===d.link)
+        const target=Archive.byId(d.link)
         return target.kind==='character'?read(target):Wiki.read(target)
       }
       try{

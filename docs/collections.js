@@ -31,7 +31,7 @@ const Collections=(()=>{
       const group=r=>kind==='event'?r.time?.calendar:kind==='location'?r.position?.map:value(r,scope)
       if(!members.some(t=>t.id===state.person))state.person=''
       const root=Wiki.start(`<div class="bar"><button data-b="world">← ${esc(Catalog.get(w).name)}</button>
-        <button data-b="trash">${state.trash?'返回档案':'回收站'}</button>
+        <button onclick="Atlas.open('${w}')">世界舆图</button><button data-b="trash">${state.trash?'返回档案':'回收站'}</button>
         <button class="solid" data-b="create">＋ 新建${Model.kinds[kind]}</button></div>
         <div class="collectionTitle"><h2>${title}</h2><small>${en}　/　<span id="total"></span></small></div>
         <div class="collectionFilters"><input type="search" aria-label="检索档案" placeholder="搜索名称、标签或正文…" value="${esc(state.q)}">

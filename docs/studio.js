@@ -3,11 +3,15 @@ const Studio=(()=>{
   const categories=['文字','图片','台词','人物构思','情节构思','世界观构思','外部链接']
   const types=['角色立绘','场景图','地图','服装参考','视觉参考','插画','其他图片']
   const values=(items,current)=>options(items.map(x=>[x,x]),current)
-  const byId=id=>Archive.active().find(x=>x.id===id)
+  const byId=id=>Archive.byId(id)
   const worldName=id=>byId(id)?.name||'未分配世界'
   const worldChoices=id=>options([['','未分配世界'],...worlds.map(x=>[x.id,x.name])],id)
   const assets=w=>Catalog.all(w).filter(a=>a.kind==='asset')
-  const users=a=>Archive.all().filter(x=>x.assetIds?.includes(a.id))
+  const users=a=>Archive.all().flatMap(x=>[
+    ...(x.assetIds?.includes(a.id)?[x]:[]),
+    ...(x.mapAssetId===a.id?[{name:x.name+' · 世界全图'}]:[]),
+    ...(x.maps||[]).filter(m=>m.mapAssetId===a.id)
+  ])
   const photo=a=>({id:a.id,blob:a.cover,caption:a.name,type:a.category,gallery:true})
   const photos=r=>[...(r.photos||[]),...(r.assetIds||[]).map(byId).filter(Boolean).map(photo)]
   function main(r){
@@ -321,7 +325,7 @@ const Studio=(()=>{
       if(cmd==='back'&&await safe.leave())back()
       if(cmd==='delete'){
         const linked=users(a)
-        if(await Desk.confirmBox(`「${a.name}」被 ${linked.length} 条档案引用。${linked.slice(0,5).map(x=>x.name).join('、')}\n移入回收站后引用图片暂时隐藏，恢复后重新显示。确认删除？`))
+        if(await Desk.confirmBox(`「${a.name}」被 ${linked.length} 条档案引用。${linked.slice(0,5).map(x=>x.name).join('、')}\n地图会保留底图，其他引用图片暂时隐藏，恢复后重新显示。确认删除？`))
           safe.run(async()=>{await Archive.save({...a,deleted:true});refresh();back()})
       }
     }

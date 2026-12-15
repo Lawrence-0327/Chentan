@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>沉檀录 · 私人宇宙观测台</title>
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>沉檀录 V1.3.7 · 私人宇宙观测台</title>
 <style>
 *{box-sizing:border-box}body{--bg:#f5f5f3;--ink:#111;--mut:#737373;--line:#d1d1d1;margin:0;background:var(--bg);color:var(--ink);font:14px "Noto Sans CJK SC","Microsoft YaHei",sans-serif;transition:background .6s,color .6s;--song:"Noto Serif CJK SC","Songti SC",SimSun,serif}
 body.dark{--bg:#090909;--ink:#eee;--line:#424242;--mut:#aaa}
@@ -18,10 +18,19 @@ h1{font:500 clamp(76px,6.9vw,124px)/1.3 var(--song);letter-spacing:.075em;white-
 #info{position:absolute;top:100%;left:6px;font:11px monospace;background:var(--bg);opacity:0;transition:.3s}#call:hover #info,#globe:hover~#call #info,.inspect #info{opacity:1}.guide{opacity:0}.inspect .guide,#globe:hover~svg .guide{opacity:.6}
 .pager{position:absolute;bottom:3%;right:4%;gap:20px}.pager button{width:38px;height:38px;border:1px solid var(--line);border-radius:100%}.pager svg{width:18px}.pager span{font:21px Georgia,serif}.pager small{color:var(--mut)}
 footer{height:72px;border-top:1px solid var(--line)}footer:before,footer:after{content:'+';position:absolute;top:-9px;font:16px monospace}footer:after{right:0}.scale{width:32%;height:13px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 10px) bottom/100% 5px no-repeat,repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 50px);opacity:.55}footer span{display:flex;align-items:center;gap:10px}footer span:before{content:'';width:6px;height:6px;background:currentColor;border-radius:100%}
-dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(530px,100%);max-width:100%;border:none;border-left:1px solid var(--line);padding:45px 6%;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0005}dialog[open],.fade{animation:enter .55s both}@keyframes enter{from{opacity:0;translate:0 10px}}.draw ellipse{animation:draw 1.2s}@keyframes draw{from{stroke-dasharray:0 4000}to{stroke-dasharray:4000 0}}
+dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(530px,100%);max-width:100%;border:none;border-left:1px solid var(--line);padding:45px 6%;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0005}dialog[open],.fade{animation:enter .16s ease-out both}@keyframes enter{from{opacity:.45;translate:0 4px}}.draw ellipse{animation:draw 1.2s}@keyframes draw{from{stroke-dasharray:0 4000}to{stroke-dasharray:4000 0}}
 dialog h2{font:32px var(--song)}dialog button{padding:10px 0}dialog p{white-space:pre-wrap;line-height:2;overflow-wrap:anywhere}dialog .item{display:block;width:100%;text-align:left;border-top:1px solid var(--line);padding:19px 0;overflow-wrap:anywhere}.item small{color:var(--mut);margin-right:18px}input,textarea,select{display:block;width:100%;border:1px solid var(--line);background:var(--bg);padding:12px;margin:10px 0 25px}textarea{height:180px}.solid{background:var(--ink);color:var(--bg);padding:10px 22px}.still *{animation:none!important;transition:none!important}
 @media(max-width:970px){header{height:106px;align-items:flex-start;padding-top:16px}.brand{font-size:15px}.brand svg{width:34px}.tools{gap:16px;padding-top:6px}nav{bottom:0;height:47px;gap:10vw}main{height:auto;min-height:0;padding:32px 8%}aside{position:static;transform:none;width:auto}h1{font-size:52px;margin:8px 0 0}.en{font-size:18px}.kicker{font-size:9px}.label{margin-top:min(90vw,530px)}#sky{width:min(103vw,620px);left:50%;top:calc(158px + min(43vw,255px))}#call{left:71%;top:21%;font-size:14px;max-width:25%;white-space:normal}#call svg{display:none}.pager{top:calc(109px + min(90vw,530px));bottom:auto;right:8%;gap:10px}.pager button{width:30px;height:30px}footer{font-size:9px;height:60px}.scale{display:none}.row{height:53px}dialog{padding:28px}}
-</style><link rel="stylesheet" href="archive.css">
+
+header nav .navAtlas{border-bottom:1px solid currentColor;color:var(--ink)}
+#panel .atlasGate{width:100%;margin:18px 0 0;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#080808ed,#1118),url(islands-color.png) center 55%/cover;color:white;filter:grayscale(1);text-align:left}
+.atlasGate span:first-child{font:26px var(--song);letter-spacing:4px}.atlasGate span small{display:block;color:white!important;font:11px monospace;margin-bottom:6px;letter-spacing:2px}
+#panel .binRow{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:18px 0;border-bottom:1px solid #9997;overflow-wrap:anywhere}
+#panel .binRow input{width:16px;height:16px;accent-color:var(--ink);margin:0}
+#panel .binRow button{font-size:14px;padding:6px 0}
+#panel .binRow small{opacity:.7}
+#purgeSelected:disabled{opacity:.45}
+</style><link rel="stylesheet" href="archive.css?v=137">
 <body inert class="landing dark"><header><button class=brand onclick="Desk.home()"><svg viewBox="0 0 50 46"><circle cx="25" cy="23" r="16"/><ellipse cx="25" cy="23" rx="26" ry="7" transform="rotate(-36 25 23)"/><circle cx="25" cy="23" r="6" fill="currentColor"/><path d="M25 0V46"/></svg>CHENTAN</button>
 <nav><button onclick="Desk.home()">观测台</button><button onclick="Desk.art()">世界档案</button><button onclick="Desk.route(2)">角色档案</button></nav>
 <div class=tools><button id="inbox" title="灵感收件箱" onclick="Studio.inbox()"><svg viewBox="0 0 24 24"><path d="M12 1Q12 12 1 12Q12 12 12 23Q12 12 23 12Q12 12 12 1Z"/><path d="M19 1v6M16 4h6"/></svg><span>灵感</span></button><button title="搜索档案" onclick="search()"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="M16 16L22 22"/></svg></button><i></i><button title="切换明暗模式" onclick="localStorage.dark=document.body.classList.toggle('dark')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/></svg></button><button id=motion onclick="toggle(!paused)"></button></div></header>
@@ -31,11 +40,11 @@ dialog h2{font:32px var(--song)}dialog button{padding:10px 0}dialog p{white-spac
 <div id="constellation"></div><div class=pager><button title="上一个世界" id=prev onclick="choose(selected-1)"></button><span id=count></span><button title="下一个世界" id=next onclick="choose(selected+1)"></button></div><button id="publishOrbit" onclick="Publication.open()"><small>PUBLICATION</small>档案出版</button></main>
 <footer><span>观测中　SYSTEM ONLINE</span><div class=scale></div><time id=clock></time></footer>
 <dialog id=panel></dialog>
-<link rel="stylesheet" href="wiki.css"><script src="writer.js"></script><script src="catalog.js"></script><script src="model.js"></script>
-<script src="store.js"></script>
-<script src="archive.js"></script>
-<script src="zip.js"></script><script src="backup.js"></script>
-<script src="components.js"></script>
-<script src="visual.js"></script>
-<script src="connections.js"></script><script src="collections.js"></script><link rel="stylesheet" href="collections.css"><script src="desk.js"></script>
-<link rel="stylesheet" href="characters.css"><script src="characters.js"></script><script src="editor.js"></script><script src="wiki.js"></script><script src="compose.js"></script><link rel="stylesheet" href="studio.css"><script src="studio.js"></script><link rel="stylesheet" href="edition.css"><script src="charts.js"></script><link rel="stylesheet" href="publication.css"><script src="publication.js"></script><link rel="stylesheet" href="documents.css"><script src="word.js"></script><script src="documents.js"></script><script src="app.js"></script></body></html>
+<link rel="stylesheet" href="wiki.css?v=137"><script src="writer.js?v=137"></script><script src="catalog.js?v=137"></script><script src="model.js?v=137"></script>
+<script src="store.js?v=137"></script>
+<script src="archive.js?v=137"></script>
+<script src="zip.js?v=137"></script><script src="backup.js?v=137"></script>
+<script src="components.js?v=137"></script>
+<script src="visual.js?v=137"></script>
+<script src="connections.js?v=137"></script><script src="collections.js?v=137"></script><link rel="stylesheet" href="collections.css?v=137"><script src="desk.js?v=137"></script>
+<link rel="stylesheet" href="characters.css?v=137"><script src="characters.js?v=137"></script><script src="editor.js?v=137"></script><script src="wiki.js?v=137"></script><script src="compose.js?v=137"></script><link rel="stylesheet" href="studio.css?v=137"><script src="studio.js?v=137"></script><link rel="stylesheet" href="edition.css?v=137"><script src="years.js?v=137"></script><script src="charts.js?v=137"></script><link rel="stylesheet" href="publication.css?v=137"><script src="publication.js?v=137"></script><link rel="stylesheet" href="documents.css?v=137"><script src="word.js?v=137"></script><script src="documents.js?v=137"></script><script src="atlas.js?v=137"></script><script src="app.js?v=137"></script></body></html>

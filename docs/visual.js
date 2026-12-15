@@ -11,8 +11,16 @@ let p=j*850+i;frame.data[p*4+3]=255
 pixels.push(p*4,Math.floor(2048+Math.atan2(x,z)*652),Math.floor(1024+Math.asin(y)*651.8)*4096,Math.max(0,-.61*x-.69*y+.32*z)**.58,Math.random()*19)}
 img.onload=()=>{let c=document.createElement('canvas');c.width=4096;c.height=2048;let g=c.getContext('2d');g.drawImage(img,0,0);tex=g.getImageData(0,0,4096,2048).data;paint()}
 img.src='luna.jpg'
+let paintTimer, painted
+function queuePaint(){
+ clearTimeout(paintTimer)
+ paintTimer=setTimeout(()=>{if(!document.querySelector('dialog[open]'))paint()},60)
+}
 function paint(){if(!tex)return;let a=frame.data,u=Math.floor(phase*939+t*.003)
-for(let j=0;j<pixels.length;j+=5){let p=pixels[j],v=tex[(pixels[j+2]+((pixels[j+1]+u)&4095))*4],l=pixels[j+3];a[p]=a[p+1]=a[p+2]=Math.max(2,(v-27)*(.08+l*1.62)+l**4*90+pixels[j+4]*(.52+l))}
+const key=u+":"+document.body.classList.contains("landing")
+if(painted===key)return
+painted=key
+for(let j=0;j<pixels.length;j+=5){let p=pixels[j],v=tex[(pixels[j+2]+((pixels[j+1]+u)&4095))*4],l=pixels[j+3];a[p]=a[p+1]=a[p+2]=Math.max(2,(v-27)*(.08+l*1.62)+l*l*l*l*90+pixels[j+4]*(.52+l))}
 ctx.putImageData(frame,0,0);if(!document.body.classList.contains('landing'))fracture()}
 let seed=13,R=()=> (seed=seed*16807%2147483647)/2147483647
 const dot=(x,y,r)=>'<circle fill="currentColor" stroke="none" cx="'+x+'" cy="'+y+'" r="'+r+'"/>',path=d=>'<path d="'+d+'"/>'
@@ -37,7 +45,7 @@ for(let [x,y,s,o] of particles){g.globalAlpha=o;g.fillRect(x+4*Math.sin(t*.00015
 nodes.innerHTML=[0,2,4].map(a=>'<g transform="rotate(-22 500 500)">'+dot(500+523*Math.cos(a+t*.00005),500+148*Math.sin(a+t*.00005),a?4:8)+'</g>').join('')}
 document.addEventListener('pointermove',e=>{if(!paused&&!panel.open)sky.style.translate=(e.clientX/innerWidth-.5)*13+'px '+(e.clientY/innerHeight-.5)*11+'px'})
 render();let last=0
-setInterval(()=>{if(!paused&&!panel.open&&!document.hidden){t+=65;render();if(t-last>320){paint();last=t}}},65)
+setInterval(()=>{if(!paused&&!document.hidden&&!document.querySelector('dialog[open]')){t+=65;render();if(t-last>320){paint();last=t}}},65)
 motion.onclick=()=>toggle(!paused);document.querySelector('[title="切换明暗模式"]').addEventListener('click',render)
 
 // A stable network of split facets for the atlas. Only the rendering canvas is cut.

@@ -10,7 +10,7 @@ const Catalog=(()=>{
   const defaults='世界基础设定 历史与纪年 地理环境 国家与地区 组织与势力 社会制度 宗教与文化 科技体系 特殊能力 生物与种族 物品与道具 专有名词 其他设定'.split(' ')
   const isPage=r=>kinds.includes(r?.kind)
   const all=w=>Archive.active().filter(r=>r.worldId===w)
-  const get=id=>Archive.active().find(r=>r.id===id)
+  const get=id=>Archive.byId(id)
   const targets=r=>all(r.worldId).filter(x=>x.id!==r.id&&(isPage(x)||x.kind==='character'))
   const visit=(doc,fn)=>{if(doc){fn(doc);doc.content?.forEach(n=>visit(n,fn))}}
   function links(r){
@@ -20,6 +20,12 @@ const Catalog=(()=>{
   }
   const back=r=>targets(r).filter(x=>Characters.refs(x,r.id))
   function remap(r,map){
+    if(r.mapAssetId)r.mapAssetId=map.get(r.mapAssetId)||null
+    if(r.maps){
+      const pages=new Map(r.maps.map(m=>[m.id,crypto.randomUUID()]))
+      r.maps=r.maps.map(m=>({...m,mapAssetId:map.get(m.mapAssetId)||null,id:pages.get(m.id),parent:pages.get(m.parent)||null,location:map.get(m.location)||null,atlas:m.atlas.map(a=>({...a,id:crypto.randomUUID(),target:map.get(a.target)}))}))
+    }
+    if(r.atlas)r.atlas=r.atlas.map(m=>({...m,id:crypto.randomUUID(),target:map.get(m.target)}))
     if(r.categoryId)r.categoryId=map.get(r.categoryId)
     if(r.parentId)r.parentId=map.get(r.parentId)
     if(r.links)r.links=r.links.map(l=>({...l,target:map.get(l.target)}))

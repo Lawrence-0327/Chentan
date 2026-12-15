@@ -1,6 +1,15 @@
 const Archive=(()=>{
   let records=[]
-  const active=()=>records.filter(r=>!r.deleted && (r.kind==='world'||r.kind==='idea'&&r.worldId===null||records.some(w=>w.id===r.worldId&&!w.deleted)))
+  let indexed,visible,lookup
+  function index(){
+    if(indexed===records)return
+    const worlds=new Set(records.filter(r=>r.kind==='world'&&!r.deleted).map(r=>r.id))
+    visible=records.filter(r=>!r.deleted&&(r.kind==='world'||r.kind==='idea'&&r.worldId===null||worlds.has(r.worldId)))
+    lookup=new Map(visible.map(r=>[r.id,r]))
+    indexed=records
+  }
+  function active(){index();return visible.slice()}
+  function byId(id){index();return lookup.get(id)}
   async function init(){ const rows=await Store.init()
     const changes=Model.migrate(rows)
     records=Model.validate(rows)
@@ -19,9 +28,10 @@ const Archive=(()=>{
     await Store.commit(rows)
     records=all
   }
+  const mapPages=w=>[...(w.mapImage?[{id:null,name:'世界全图'}]:[]),...(w.maps||[])]
   function stats(world){
     const children=active().filter(r=>r.worldId===world.id)
-    return {counts:['character','entry','event','asset'].map(k=>[Model.kinds[k],children.filter(r=>r.kind===k).length]),
+    return {counts:['character','entry','event','asset'].map(k=>[k==="entry"?"设定":Model.kinds[k],children.filter(r=>r.kind===k).length+(k==="entry"?mapPages(world).length:0)]),
       recent:[world,...children.filter(x=>x.kind!=='category')].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5)}
   }
   function merge(incoming){
@@ -52,9 +62,37 @@ const Archive=(()=>{
   }
   async function restore(incoming,replace){
     Model.migrate(incoming);Model.validate(incoming)
-    const result=replace?incoming:merge(incoming)
-    await Store.commit(replace?result:result.slice(records.length),replace)
+    const before=records
+    const roots=incoming.filter(r=>!r.worldId)
+    const ids=new Set(roots.map(r=>r.id))
+    if(!roots.length)throw Error('备份中没有可恢复的档案。')
+    let result
+    if(replace){
+      const other=records.filter(r=>!ids.has(r.worldId||r.id))
+      const taken=other.slice()
+      for(const r of incoming){
+        if(r.kind==='world'&&!r.deleted&&taken.some(w=>w.kind==='world'&&!w.deleted&&w.displayNumber===r.displayNumber))Model.assign(r,Model.code(taken))
+        taken.push(r)
+      }
+      result=Model.validate(taken)
+      await Store.commit(incoming,false,records.filter(r=>ids.has(r.worldId||r.id)).map(r=>r.id))
+    }else{
+      const fresh=[]
+      for(const root of roots){
+        const group=incoming.filter(r=>(r.worldId||r.id)===root.id)
+        const stamp=group.map(r=>[r.id,r.updatedAt,r.deleted].join('/')).sort().join('|')
+        const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(stamp))
+        const origin=Array.from(new Uint8Array(bytes)).join('-')
+        if(records.some(r=>r.importOrigin===origin))continue
+        fresh.push(...group.map(r=>r===root?{...r,importOrigin:origin}:r))
+      }
+      if(records!==before)throw Error('档案已变化，请重新导入。')
+      result=merge(fresh)
+      if(result.length===records.length)return false
+      await Store.commit(result.slice(records.length))
+    }
     records=result
+    return true
   }
   async function duplicate(w){
     const source=active().filter(x=>x.id===w.id||x.worldId===w.id)
@@ -62,7 +100,7 @@ const Archive=(()=>{
     // Also copy archived children so references to trashed objects remain recoverable.
     for(const x of records.filter(x=>x.worldId===w.id&&x.deleted)){source.push(x);map.set(x.id,crypto.randomUUID())}
     const copies=structuredClone(source).map(r=>{
-      r.id=map.get(r.id);r.worldId=map.get(r.worldId)||null
+      delete r.importOrigin;r.id=map.get(r.id);r.worldId=map.get(r.worldId)||null
       r.createdAt=r.updatedAt=new Date().toISOString()
       if(r.kind==='world'){r.name+=' · 副本';Model.assign(r,Model.code(records))}
       Catalog.remap(r,map)
@@ -76,5 +114,52 @@ const Archive=(()=>{
     await batch(copies)
     return map.get(w.id)
   }
-  return {duplicate,init,save,batch,active,stats,restore,all:()=>records.slice()}
+  function purgePlan(ids){
+    const snapshot=records
+    const removed=new Map(records.filter(r=>ids.has(r.id)&&r.deleted).map(r=>[r.id,r]))
+    if(removed.size!==ids.size||!removed.size)throw Error('回收站已变化，请重新选择。')
+    for(const r of records)if(removed.has(r.worldId))removed.set(r.id,r)
+    const changes=[],keep=[]
+    const clean=pins=>pins.filter(m=>!removed.has(m.target))
+    for(const old of records){
+      if(removed.has(old.id))continue
+      const r={...old}
+      for(const key of ['parentId','categoryId','coverAsset','draftId'])if(removed.has(r[key]))delete r[key]
+      for(const key of ['links','relations','atlas','assetIds']){
+        const arr=r[key]
+        if(!Array.isArray(arr))continue
+        const next=key==='assetIds'?arr.filter(id=>!removed.has(id)):clean(arr)
+        if(next.length!==arr.length)r[key]=next
+      }
+      if(r.maps?.some(m=>removed.has(m.location)||m.atlas.some(a=>removed.has(a.target))))
+        r.maps=r.maps.map(m=>({...m,location:removed.has(m.location)?null:m.location,atlas:clean(m.atlas)}))
+      if(removed.has(r.mapAssetId))delete r.mapAssetId
+      if(r.maps?.some(m=>removed.has(m.mapAssetId)))r.maps=r.maps.map(m=>removed.has(m.mapAssetId)?{...m,mapAssetId:null}:m)
+      const broken=f=>f.type==='link'&&removed.has(f.value)
+      if(r.fields?.some(broken))r.fields=r.fields.map(f=>broken(f)?{...f,value:''}:f)
+      if(r.doc){
+        let affected=false
+        Catalog.visit(r.doc,n=>{if(n.type==='reference'&&removed.has(n.attrs.id))affected=true})
+        if(affected){
+          r.doc=structuredClone(r.doc)
+          Catalog.visit(r.doc,n=>{
+            if(n.type==='reference'&&removed.has(n.attrs.id)){
+              n.type='text';n.text=removed.get(n.attrs.id).name;delete n.attrs
+            }
+          })
+        }
+      }
+      if(Object.keys(old).some(k=>old[k]!==r[k])){
+        r.updatedAt=new Date().toISOString()
+        changes.push(r);keep.push(r)
+      }else keep.push(old)
+    }
+    Model.validate(keep)
+    return {total:removed.size,affected:changes.length,async apply(){
+      if(snapshot!==records)throw Error('档案已变化，请重新选择。')
+      await Store.commit(changes,false,[...removed.keys()])
+      records=keep
+    }}
+  }
+  return {byId,purgePlan,mapPages,duplicate,init,save,batch,active,stats,restore,all:()=>records.slice()}
 })()

@@ -187,3 +187,31 @@ body:not(.landing) #globe{background:transparent}
 
 #panel[data-page="2"] .strip div{inset:0 11% 0 29%;background:url(phases.svg) center/contain no-repeat,url(ink.png) center/100% auto no-repeat}
 @media(max-width:650px){#panel[data-page="2"] .strip div{left:42%}}
+.epoch{border-top:1px solid;padding:14px 0;font:19px var(--song)}.yearScroll{overflow:auto;padding:32px 0 18px}.yearAxis{position:relative;margin:0 190px 0 144px}.yearline{position:absolute;top:0;height:100%;border-left:1px dashed var(--line)}.yearline small{position:absolute;transform:translate(-50%,-115%);font:13px monospace}.yearAxis .ticks{margin-bottom:0}.timeRow{position:relative;border-bottom:1px solid var(--line);padding:0}.axisName{position:absolute;left:-140px;width:120px;top:14px;overflow:hidden;text-overflow:ellipsis}.moment{position:absolute;margin-top:16px;border-top:2px solid var(--ink)}.moment:before,.moment:after{content:'';position:absolute;top:-5px;left:-4px;width:8px;height:8px;background:var(--ink);border-radius:50%}.moment:after{left:auto;right:-4px}#panel .moment button{position:absolute;top:-12px;left:-8px;min-width:20px;min-height:24px;padding:20px 8px 0;text-align:left;z-index:1}#panel .moment strong{display:block;width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:18px var(--song)}#panel .moment small{font:12px monospace;white-space:nowrap}
+.yearAxis .yearline small{white-space:nowrap;word-break:normal;overflow-wrap:normal}.yearAxis .ticks{background:repeating-linear-gradient(to right,currentColor 0 1px,transparent 1px 10%) bottom/100% 23px no-repeat,repeating-linear-gradient(to right,#888 0 1px,transparent 1px 1%) bottom/100% 9px no-repeat}
+.charTools .charRows{max-height:38vh;overflow:auto;margin-top:14px}
+.charTools .rankRow{display:flex;gap:12px;align-items:center;padding:12px 2px;border-top:1px solid var(--line)}
+.charTools .rankRow label{display:flex;align-items:center;flex:1;flex-wrap:wrap;gap:8px}
+.charTools .rankRow input{width:16px;margin:0;accent-color:var(--ink)}
+.charTools button:disabled{opacity:.3}
+.charTools input[type=range],#panel #zoomYears{accent-color:var(--ink);padding:0}
+#panel .clockBar{flex-wrap:wrap;gap:15px}
+#panel #zoomYears{width:140px}
+#panel #toYear{width:165px;font-size:14px}
+#panel .renameEra{font-size:13px;border-bottom:1px solid var(--line)}
+.yearScroll{cursor:grab;user-select:none}
+.yearScroll:active{cursor:grabbing}
+.cursorYear{position:absolute;top:-24px;bottom:0;border-left:1px dashed currentColor;font:12px monospace;pointer-events:none}
+dialog.newAtlas{width:min(480px,94vw);overflow:auto}
+.newAtlas input,.newAtlas select{display:block;width:100%;padding:10px 0;margin-top:8px;color:inherit}
+.newAtlas .item,.newAtlas #unbound,.newAtlas #upAtlas{display:block;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
+.newAtlas #atlasInfo{font-size:13px;opacity:.8}
+dialog.atlasAssets{width:min(700px,94vw);overflow:auto}
+.atlasAssets .bar{justify-content:space-between;margin:0}
+.atlasAssets .bar button{font-size:24px}
+.atlasAssets .assetChoices{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:18px 12px;max-height:43vh;overflow:auto;margin-top:20px}
+.assetChoices button{text-align:left;overflow-wrap:anywhere}
+.assetChoices img{width:100%;aspect-ratio:1.45;object-fit:contain;background:#8882}
+.assetChoices span,.assetChoices small{display:block;margin:5px 0}
+.assetChoices p{grid-column:1/-1}
+.newAtlas .fromAssets{display:block;padding:10px 14px;border:1px solid currentColor;margin:12px 0}
