@@ -215,3 +215,51 @@ dialog.atlasAssets{width:min(700px,94vw);overflow:auto}
 .assetChoices span,.assetChoices small{display:block;margin:5px 0}
 .assetChoices p{grid-column:1/-1}
 .newAtlas .fromAssets{display:block;padding:10px 14px;border:1px solid currentColor;margin:12px 0}
+
+.mapFile{width:min(560px,94vw);overflow:auto}
+.mapFile:before{height:28px}
+.mapFile .dismiss{float:right;font-size:22px;padding:0 8px}
+.mapFile label,.mapFile summary{display:block;margin:16px 0 8px;font-size:14px}
+.mapFile summary{cursor:pointer;border-block:1px solid var(--line);padding:12px 0}
+.mapFile label input:not([type=checkbox],[type=radio]),.mapFile textarea{display:block;width:100%;margin-top:6px;padding:8px 0;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line)}
+.mapFile input:is([type=checkbox],[type=radio]){width:16px;margin-right:9px;vertical-align:middle;accent-color:var(--ink)}
+.mapFile img{width:100%;max-height:180px;object-fit:contain}
+.mapRefs{max-height:175px;overflow:auto}
+.reading .gallery{grid-auto-rows:1px;row-gap:0;grid-auto-flow:dense}
+.reading .gallery button{display:block;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.reading .gallery img{display:block;width:100%;height:auto}
+@media(max-width:600px){.reading .gallery{grid-template-columns:1fr}}
+
+.archiveShortcuts :is([data-open],[data-record],[data-atlas],.registerRow,article){-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+dialog.recordMenu[open]{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(244px,95vw);height:auto;min-height:0;max-height:calc(100dvh - 16px);padding:21px 19px 8px;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid currentColor;text-align:left;animation:none}
+.recordMenu::backdrop{background:#0002}
+.recordMenu small{font:11px monospace;letter-spacing:.06em;opacity:.74}
+.recordMenu strong{display:block;font:19px/1.5 var(--song);margin:8px 0 16px;overflow-wrap:anywhere}
+.recordMenu button{display:block;width:100%;text-align:left;padding:12px 6px;font-size:14px;border-top:1px solid var(--line);color:inherit}
+.recordMenu button:is(:hover,:focus-visible){background:var(--ink);color:var(--bg);opacity:1}
+dialog.recordMenu.sheet[open]{inset:auto 0 0;margin:auto;width:min(100%,480px);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+#mapPlate{display:block;width:100%;max-height:56vh;object-fit:contain;margin:25px 0}
+.mapArticle{flex-wrap:wrap}
+#panel .placeGallery{width:100%;padding:0;margin:24px 0}
+.placeGallery h3{font-size:18px}
+.placeSheet,.sheetName{display:flex;align-items:center;gap:16px}
+.placeSheet{border-top:1px solid var(--line);padding:12px 0;justify-content:space-between}
+#panel .sheetName{min-width:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
+#panel .placeSheet .sheetName img{width:clamp(68px,10vw,140px);height:76px;object-fit:contain;margin:0}
+.enterSheet{flex:none}
+.mapFile select{display:block;width:100%;max-width:100%;background:var(--bg);color:inherit;padding:10px 0}
+.mapFile .fromAssets{padding:10px;border:1px solid;margin:12px 0}
+.linkPicker .mapRefs label[hidden]{display:none}
+.linkPicker .mapRefs label{padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;margin:0;overflow-wrap:anywhere}
+.linkPicker [type=search]{width:100%;padding:10px 0;margin-bottom:10px}
+.linkPicker [role=status]{font-size:13px}
+.linkPicker .solid:disabled{opacity:.45}
+#panel #addPlaceLinks{font-size:14px;padding:10px 0}
+#panel .wordFile[hidden]{display:none}
+.storyTools{border-block:1px solid;padding:7px 0;margin:18px 0}
+#panel .storyTools button{padding:7px 12px}
+#panel #boldText[aria-pressed=true]{color:var(--paper,#fff);background:var(--ink,#111)}
+.storyText .ProseMirror{outline:none;white-space:pre-wrap;overflow-wrap:anywhere}
+form .storyText .ProseMirror{min-height:42vh;padding:10px 0;font:18px/2 var(--song)}
+#panel .storyText p{margin:0;white-space:pre-wrap}
+#panel .storyText strong{font-weight:800}

@@ -66,6 +66,17 @@ const Model = (() => {
     }
     for(const r of records) if(r.kind!=='world' && !(r.kind==='idea'&&r.worldId===null) && ids.get(r.worldId)?.kind!=='world') invalid()
     for(const r of records){
+      if(r.kind==='world'){
+        const uid=id=>typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)
+        if(r.mapBin!==undefined&&!Array.isArray(r.mapBin))invalid()
+        for(const g of r.mapBin||[]){
+          if(!uid(g?.id)||!Array.isArray(g.items)||!g.items.length)invalid()
+          for(const m of g.items){
+            if(!m||m.id!==null&&!uid(m.id)||typeof m.name!=='string'||!Array.isArray(m.atlas)||m.mapImage&&!(m.mapImage instanceof Blob))invalid()
+          }
+        }
+        for(const info of [r.mapInfo,...(r.maps||[]).map(m=>m.info)])if(info&&(!Array.isArray(info.refs)||!info.refs.every(uid)))invalid()
+      }
       if(r.maps!==undefined){
         if(r.kind!=='world'||!Array.isArray(r.maps))invalid()
         const seen=new Set([null])
@@ -88,7 +99,7 @@ const Model = (() => {
         if(!Array.isArray(r.photos||[])||(r.photos||[]).some(p=>!(p.blob instanceof Blob)||!/^image\/(png|jpeg|gif|webp)$/.test(p.blob.type)))invalid()
         if(r.draftId){
           const draft=ids.get(r.draftId)
-          if(!draft||draft.worldId!==r.worldId||!['entry','character','event'].includes(draft.kind))invalid()
+          if(!draft||draft.worldId!==r.worldId||!['character',...Catalog.kinds].includes(draft.kind))invalid()
         }
       }
       if(r.assetIds!==undefined||r.coverAsset){

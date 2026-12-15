@@ -22,11 +22,15 @@ const Desk=(()=>{
     box.showModal();box.querySelector('input')?.select()
   })
   const notify=s=>confirmBox(s,null,'档案提示')
-  function theme(dark){document.body.classList.toggle('dark',dark);render()}
+  function theme(dark){
+    document.body.classList.remove('manualTheme')
+    document.body.classList.toggle('dark',dark)
+    clearTimeout(paintTimer)
+  }
   function home(){
     if(panel.open)panel.close()
     context(0);document.body.classList.add('landing');theme(localStorage.dark!=='false')
-    sky.classList.remove('zoom')
+    sky.classList.remove('zoom');paint();warmWorld(selected)
     directory.innerHTML=`<small class="kicker">BY <span style="font:14px var(--song);letter-spacing:.15em;white-space:nowrap;color:var(--ink)">翻涌海味咕噜果</span></small><h1>沉檀录</h1><div class="en">The Chentan Archives</div><div id="books">${names.slice(1).map((_,i)=>book(i+1)).join('')}</div>`
     const points=[[23,32],[48,14],[78,28],[89,59],[72,81],[48,88],[20,70],[11,49]]
     constellation.innerHTML=points.map(([x,y],j)=>`<button style="left:${x}%;top:${y}%" title="${names[j+1]}" onclick="Desk.route(${j+1})" data-point="${j+1}"><i></i>${pad(j+1)}</button>`).join('')
@@ -55,6 +59,7 @@ const Desk=(()=>{
     jump.onchange=()=>{const n=+jump.value;jump.value='1';route(n)}
     document.querySelector('header nav').append(jump)
     choose(selected)
+    enterWorldArt(selected)
     window.scrollTo(0,0)
   }
   const worldNav=w=>`<div class="subnav">${[4,5,6].map(i=>`<button onclick="Desk.route(${i},'${w.id}')">${names[i]} ↗</button>`).join('')}</div><div class="subnav"><button onclick="Desk.copy('${w.id}')">复制世界</button><button onclick="Desk.utility(4)">回收站</button></div>`
@@ -151,9 +156,10 @@ const Desk=(()=>{
   }
   function bin(){
     const rows=Archive.all().filter(r=>r.deleted&&(!r.worldId||get(r.worldId))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))
-    show(`<small>ARCHIVE　/　TRASH　·　${rows.length}</small><h2>回收站</h2>
-      ${rows.length?`<div class="bar"><button id="pickTrash">全选</button><button id="purgeSelected" disabled>删除所选</button><button id="emptyTrash">清空回收站</button></div>
-      ${rows.map(r=>`<div class="binRow"><input type="checkbox" aria-label="选择${esc(r.name)}" value="${r.id}"><div><small>${esc(Model.kinds[r.kind])}　${esc(get(r.worldId)?.name||'')}</small><div>${esc(r.name)}</div></div><button data-undo="${r.id}">恢复</button><button data-purge="${r.id}">永久删除</button></div>`).join('')}`:'<div class="vacant">回收站为空</div>'}`)
+    const maps=MapFiles.bin()
+    show(`<small>ARCHIVE　/　TRASH　·　${rows.length+(maps.match(/class="binRow"/g)||[]).length}</small><h2>回收站</h2>${maps?'<h3>地图档案</h3>'+maps+'<h3>其他档案</h3>':''}
+      ${rows.length?`<div class="bar"><button id="pickTrash">全选</button><button id="purgeSelected" disabled>删除所选</button><button id="emptyTrash">${maps?"清空其他档案":"清空回收站"}</button></div>
+      ${rows.map(r=>`<div class="binRow"><input type="checkbox" aria-label="选择${esc(r.name)}" value="${r.id}"><div><small>${esc(Model.kinds[r.kind])}　${esc(get(r.worldId)?.name||'')}</small><div>${esc(r.name)}</div></div><button data-undo="${r.id}">恢复</button><button data-purge="${r.id}">永久删除</button></div>`).join('')}`:maps?'':'<div class="vacant">回收站为空</div>'}`)
     if(!rows.length)return
     const checks=[...panel.querySelectorAll('.binRow input')],pick=panel.querySelector('#pickTrash'),batch=panel.querySelector('#purgeSelected')
     const selected=()=>checks.filter(c=>c.checked).map(c=>c.value)

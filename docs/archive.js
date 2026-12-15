@@ -28,7 +28,7 @@ const Archive=(()=>{
     await Store.commit(rows)
     records=all
   }
-  const mapPages=w=>[...(w.mapImage?[{id:null,name:'世界全图'}]:[]),...(w.maps||[])]
+  const mapPages=w=>MapFiles.pages(w)
   function stats(world){
     const children=active().filter(r=>r.worldId===world.id)
     return {counts:['character','entry','event','asset'].map(k=>[k==="entry"?"设定":Model.kinds[k],children.filter(r=>r.kind===k).length+(k==="entry"?mapPages(world).length:0)]),
@@ -132,7 +132,7 @@ const Archive=(()=>{
         if(next.length!==arr.length)r[key]=next
       }
       if(r.maps?.some(m=>removed.has(m.location)||m.atlas.some(a=>removed.has(a.target))))
-        r.maps=r.maps.map(m=>({...m,location:removed.has(m.location)?null:m.location,atlas:clean(m.atlas)}))
+        r.maps=r.maps.map(m=>({...m,...(removed.has(m.location)?MapFiles.loose(m):{}),atlas:clean(m.atlas)}))
       if(removed.has(r.mapAssetId))delete r.mapAssetId
       if(r.maps?.some(m=>removed.has(m.mapAssetId)))r.maps=r.maps.map(m=>removed.has(m.mapAssetId)?{...m,mapAssetId:null}:m)
       const broken=f=>f.type==='link'&&removed.has(f.value)

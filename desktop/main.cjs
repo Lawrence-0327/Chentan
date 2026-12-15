@@ -54,7 +54,7 @@ ipcMain.on('draft',(e,id,value)=>{
 app.whenReady().then(()=>{
  protocol.handle('chentan',req=>{
   const u=new URL(req.url),name=u.pathname.slice(1)||'index.html'
-  if(u.host!=='archive'||!/^[-a-z0-9]+\.(html|css|js|png|jpg|svg|txt)$/i.test(name))return new Response('',{status:404})
+  if(u.host!=='archive'||!/^[-a-z0-9]+\.(html|css|js|png|webp|jpg|svg|txt)$/i.test(name))return new Response('',{status:404})
   return net.fetch(pathToFileURL(path.join(__dirname,'ui',name)).href)
  })
  session.defaultSession.setPermissionRequestHandler((_w,_p,cb)=>cb(false))

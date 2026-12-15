@@ -3,7 +3,7 @@ const Backup=(()=>{
   async function pack(files){
     let worker
     try{
-      worker=new Worker('pack.js?v=137')
+      worker=new Worker('pack.js?v=138')
       return await new Promise((resolve,reject)=>{
         worker.onmessage=e=>resolve(e.data)
         worker.onerror=e=>{e.preventDefault();reject(e)}
@@ -24,7 +24,7 @@ const Backup=(()=>{
   function* images(records){
     for(const r of records){
       for(const key of Object.keys(Model.images))if(key in r)yield [r,key]
-      for(const m of r.maps||[])if(m.mapImage)yield [m,"mapImage"]
+      for(const m of [...(r.maps||[]),...(r.mapBin||[]).flatMap(g=>g.items)])if(m.mapImage)yield [m,"mapImage"]
       for(const p of r.photos||[])yield [p,'blob']
     }
   }

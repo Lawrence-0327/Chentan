@@ -13,7 +13,7 @@ const Compose=(()=>{
     r.photos??=[];r.links??=[];r.extra??=[]
     const targets=Catalog.targets(r)
     const root=Wiki.start(`<form id="compose"><div class="bar actions"><button type="button" id="exitWiki">← 返回</button><small id="saveInfo">${record?'已保存':'新档案'}</small><button class="solid">保存档案</button></div>
-    <div class="metaRow"><label>档案类型<select name="kind" ${record||returnList?'disabled':''}>${options(Wiki.names(Catalog.kinds),r.kind)}</select></label>
+    <div class="metaRow"><label>档案类型<select name="kind" >${options(Wiki.names(Catalog.kinds),r.kind)}</select></label>
     <label>所属分类<select name="categoryId">${options([['','未分类'],...Wiki.paths(w)],r.categoryId||category)}</select></label>
     <label>设定状态<select name="status">${Wiki.statusOptions(r.status||'暂定')}</select></label></div>
     <input class="titleInput" name="name" aria-label="标题" placeholder="输入标题" required value="${esc(r.name)}">
@@ -64,7 +64,7 @@ const Compose=(()=>{
       $('#coverText').textContent=r.kind==='organization'?'代表标志与创作备注':'封面与创作备注'
       $('#pictures summary').textContent=({organization:'标志与组织图片',event:'事件图片',location:'场景图与参考图片'})[r.kind]||'参考图片'
     }
-    if(!record)preset();else {extras();$('#special').open=r.kind!=='entry'}
+    preset()
     moduleFields()
     function drawGallery(){
       $('#plates').innerHTML=r.photos.map((p,i)=>p.gallery?`<div class="photoRow">
@@ -89,7 +89,7 @@ const Compose=(()=>{
         drawGallery();mark()
       }catch(err){failure(err);info.textContent='添加失败'}finally{e.target.value='';busy=false;form.inert=false}
     }
-    $('[name=kind]').onchange=e=>{r.kind=e.target.value;preset();moduleFields();mark()}
+    $('[name=kind]').onchange=e=>{r.kind=e.target.value;if(r.kind==='event')r.time??=r.savedTime;if(r.kind==='location')r.position??=r.savedPosition;preset();moduleFields();mark()}
     $('#extras').oninput=e=>{const d=e.target.dataset;r.extra[d.extra][d.key]=e.target.value}
     $('#extras').onclick=e=>{const i=e.target.dataset.cut;if(i!==undefined){r.extra.splice(i,1);extras();mark()}}
     $('#more').onclick=()=>{r.extra.push({name:'',value:''});extras();mark();$('#extras').lastElementChild.querySelector('input').focus()}
@@ -180,6 +180,16 @@ const Compose=(()=>{
       const f=new FormData(form)
       try{
         for(const key of ['name','summary','tags','alias','status','categoryId','notes'])r[key]=f.get(key).trim()
+        const additional=[]
+        if(record&&record.kind!==r.kind){
+          const world=Archive.byId(w)
+          if(MapFiles.pages(world).some(m=>m.location===r.id||m.atlas.some(a=>a.target===r.id))){
+            if(!await Desk.confirmBox('更改类型会移除原地图标记，所属子图将移至未归属地图。保留正文、已填字段与档案关联。继续？'))return
+            additional.push(MapFiles.detach(world,r.id))
+          }
+          if(record.position)r.savedPosition=record.position
+          if(record.time)r.savedTime=record.time
+        }
         Collections.apply(r,f)
         if(!r.name||r.extra.some(x=>!x.name.trim()))throw Error('请填写标题和自定义字段名。')
         busy=true;info.textContent='保存中…';form.inert=true
@@ -187,7 +197,7 @@ const Compose=(()=>{
         if(f.get('cover').size){await checkImage(f.get('cover'));r.cover=f.get('cover')}
         const doc=ed.getJSON(),used=new Set()
         Catalog.visit(doc,n=>{if(n.type==='illustration')used.add(n.attrs.id)})
-        await connections.save({...r,doc,body:ed.getText(),photos:r.photos.filter(p=>p.gallery||used.has(p.id))})
+        await connections.save({...r,doc,body:ed.getText(),photos:r.photos.filter(p=>p.gallery||used.has(p.id))},additional)
         dirty=false;refresh();Wiki.read(Catalog.get(r.id),returnList)
       }catch(err){failure(err);info.textContent='保存失败'}finally{busy=false;form.inert=false}
     }

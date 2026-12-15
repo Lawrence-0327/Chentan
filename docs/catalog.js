@@ -21,8 +21,23 @@ const Catalog=(()=>{
   const back=r=>targets(r).filter(x=>Characters.refs(x,r.id))
   function remap(r,map){
     if(r.mapAssetId)r.mapAssetId=map.get(r.mapAssetId)||null
+    if(r.kind==='world'){
+      for(const m of [r,...(r.maps||[]),...(r.mapBin||[]).flatMap(g=>g.items)]){
+        const info=m===r?r.mapInfo:m.info
+        if(info?.placeId)info.placeId=map.get(info.placeId)||null
+        if(info?.refs)info.refs=info.refs.map(id=>map.get(id)).filter(Boolean)
+      }
+    }
     if(r.maps){
       const pages=new Map(r.maps.map(m=>[m.id,crypto.randomUUID()]))
+      for(const g of r.mapBin||[]){
+        g.id=crypto.randomUUID()
+        for(const t of g.items)if(t.id)pages.set(t.id,crypto.randomUUID())
+      }
+      for(const g of r.mapBin||[])for(const t of g.items){
+        t.id=pages.get(t.id)||null;t.parent=pages.get(t.parent)||null;t.location=map.get(t.location)||null;t.mapAssetId=map.get(t.mapAssetId)||null
+        t.atlas=t.atlas.filter(a=>map.has(a.target)).map(a=>({...a,target:map.get(a.target)}))
+      }
       r.maps=r.maps.map(m=>({...m,mapAssetId:map.get(m.mapAssetId)||null,id:pages.get(m.id),parent:pages.get(m.parent)||null,location:map.get(m.location)||null,atlas:m.atlas.map(a=>({...a,id:crypto.randomUUID(),target:map.get(a.target)}))}))
     }
     if(r.atlas)r.atlas=r.atlas.map(m=>({...m,id:crypto.randomUUID(),target:map.get(m.target)}))

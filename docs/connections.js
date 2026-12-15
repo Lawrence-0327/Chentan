@@ -60,9 +60,9 @@ const Connections=(()=>{
         role.value='';target.value=''
       }
     }
-    async function save(next){
+    async function save(next,additional=[]){
       const updatedAt=new Date().toISOString()
-      const rows=[{...next,updatedAt}]
+      const rows=[...additional,{...next,updatedAt}]
       for(const [id,links] of changes)rows.push({...Catalog.get(id),links,updatedAt})
       await Archive.batch(rows)
     }
@@ -71,5 +71,49 @@ const Connections=(()=>{
   function labels(source,id){
     return (source.links||[]).filter(l=>l.target===id).map(l=>l.label).filter(Boolean).join('、')
   }
-  return {begin,labels}
+  function addForPlace(place,done){
+    const candidates=Catalog.targets(place).filter(t=>!Characters.refs(place,t.id)&&!Characters.refs(t,place.id))
+    const box=document.createElement('dialog')
+    box.className='decision mapFile linkPicker'
+    box.innerHTML=`<form><small>LINKS　/　${esc(place.name)}</small><h3>添加关联档案</h3>
+      <input type="search" aria-label="搜索档案" placeholder="搜索名称、类型或标签" autofocus>
+      <div class="mapRefs">${candidates.map(t=>`<label><input type="checkbox" name="target" value="${t.id}"><small>${esc(Model.kinds[t.kind])}</small>　${esc(t.name)}</label>`).join('')}</div>
+      <p role="status"></p><label>关系名称（选填）<input name="role" placeholder="如：常住人物、所属势力"></label>
+      <div class="bar"><button type="button">取消</button><button class="solid" disabled>确认添加</button></div></form>`
+    document.body.append(box)
+    const form=box.querySelector('form'),search=form.querySelector('[type=search]'),save=form.querySelector('.solid'),status=form.querySelector('p')
+    const checks=[...form.querySelectorAll('[name=target]')]
+    function filter(){
+      const term=search.value.trim().toLowerCase()
+      let visible=0
+      checks.forEach((el,i)=>{
+        const t=candidates[i]
+        el.parentElement.hidden=![t.name,Model.kinds[t.kind],t.tags].join(' ').toLowerCase().includes(term)
+        if(!el.parentElement.hidden)visible++
+      })
+      const count=checks.filter(el=>el.checked).length
+      save.disabled=!count
+      save.textContent=count?'确认添加（'+count+'）':'确认添加'
+      status.textContent=!candidates.length?'当前世界暂无可添加的档案。':visible?'仅显示当前世界中尚未关联的档案。':'没有匹配的档案。'
+    }
+    form.oninput=filter
+    form.querySelector('[type=button]').onclick=()=>box.close()
+    box.onkeydown=e=>e.stopPropagation()
+    box.onclose=()=>box.remove()
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      if(save.disabled)return
+      const f=new FormData(form),label=f.get('role').trim()
+      save.disabled=true
+      try{
+        const r=Archive.byId(place.id)
+        if(r!==place)throw Error('档案已变更，请重新打开。')
+        const links=f.getAll('target').map(target=>({target,label}))
+        await Archive.save({...r,links:[...(r.links||[]),...links]})
+        refresh(r.worldId);box.close();done(Archive.byId(r.id))
+      }catch(err){status.textContent=err.message;save.disabled=false}
+    }
+    filter();box.showModal()
+  }
+  return {begin,labels,addForPlace}
 })()

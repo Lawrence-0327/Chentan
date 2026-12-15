@@ -118,11 +118,11 @@ const Documents=(()=>{
   if(format==='docx')return download(name+'.docx',await WordFile.create(docs,credit,size))
   if(['html','pdf'].includes(format)){
    for(const blob of images)paths.set(blob,await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)}))
-   const css=style+'@page{size:'+size+';margin:18mm}'
+   const css=style+'@page{background:white;size:'+size+';margin:18mm}'
    const body=html(docs,credit,b=>paths.get(b))
    if(format==='html')return download(name+'.html',new Blob(['<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width"><title>'+esc(name)+'</title><style>body{background:#eee}'+css+'</style><body>'+body+'</body></html>'],{type:'text/html'}))
    const print=document.createElement('div')
-   print.id='printBook';print.innerHTML='<style>@media screen{#printBook{position:fixed;left:-200vw;width:720px}}@media print{body>*:not(#printBook){display:none!important}html,body{overflow:visible!important;height:auto!important}#printBook{display:block!important}}'+css+'</style>'+body
+   print.id='printBook';print.innerHTML='<style>@media screen{#printBook{position:fixed;left:-200vw;width:720px}}@media print{body>*:not(#printBook){display:none!important}html,body,body.dark,#printBook{background:#fff!important;color:#111!important;color-scheme:light!important;transition:none!important}html,body{overflow:visible!important;height:auto!important}#printBook{display:block!important}}'+css+'</style>'+body
    document.body.append(print)
    try{
     await Promise.all([...print.querySelectorAll('img')].map(i=>i.decode()))
@@ -165,7 +165,7 @@ function open(initial){
  const scope=bar.querySelector('[data-scope]')
  const flags={info:'基础与自定义字段',quote:'角色题词',body:'正文与摘要',links:'关系与引用',images:'图片与说明',ending:'角色结局',notes:'创作备注'}
  controls.innerHTML=`<div class="pubTabs"><button id="cardsTab">角色卡</button><strong>档案文档</strong></div>
- <h2>档案文档</h2><small>D O C U M E N T　 /　 0 2</small>
+ <h2>档案文档</h2><p>用于阅读与分享。迁移或恢复资料请使用「数据备份」。</p><small>D O C U M E N T　 /　 0 2</small>
  <h4>01　收录范围</h4>
  <div class="duo"><select aria-label="范围" id="batch"><option value="single">单份档案</option><option value="pick">自由多选</option><option value="world">完整世界</option><option value="all">全部可见档案</option></select>
  <select aria-label="类型" id="kind">${Characters.options([['','全部类型'],...kinds.map(k=>[k,Model.kinds[k]])],'')}</select></div>

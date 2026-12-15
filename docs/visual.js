@@ -9,19 +9,60 @@ let x=(i-425)/425,y=(j-425)/425,z=Math.sqrt(1-x*x-y*y)
 if(!z)continue
 let p=j*850+i;frame.data[p*4+3]=255
 pixels.push(p*4,Math.floor(2048+Math.atan2(x,z)*652),Math.floor(1024+Math.asin(y)*651.8)*4096,Math.max(0,-.61*x-.69*y+.32*z)**.58,Math.random()*19)}
-img.onload=()=>{let c=document.createElement('canvas');c.width=4096;c.height=2048;let g=c.getContext('2d');g.drawImage(img,0,0);tex=g.getImageData(0,0,4096,2048).data;paint()}
+img.onload=()=>{let c=document.createElement('canvas');c.width=4096;c.height=2048;let g=c.getContext('2d');g.drawImage(img,0,0);tex=g.getImageData(0,0,4096,2048).data;paint();warmWorld()}
 img.src='luna.jpg'
 let paintTimer, painted
 function queuePaint(){
  clearTimeout(paintTimer)
  paintTimer=setTimeout(()=>{if(!document.querySelector('dialog[open]'))paint()},60)
 }
-function paint(){if(!tex)return;let a=frame.data,u=Math.floor(phase*939+t*.003)
-const key=u+":"+document.body.classList.contains("landing")
-if(painted===key)return
-painted=key
+// Keep one ready-to-display world independent of home-page hover previews.
+const worldBuffer=document.createElement('canvas')
+worldBuffer.width=worldBuffer.height=850
+const worldCtx=worldBuffer.getContext('2d')
+let cachedWorld=-1,cachedAngle,preparation,preferredWorld=0
+function warmWorld(index=preferredWorld){
+ preferredWorld=index
+ clearTimeout(preparation)
+ preparation=setTimeout(()=>{
+  if(!tex||!document.body.classList.contains('landing')||cachedWorld===index)return
+  prepareWorld(index,Math.floor(index*939+t*.003))
+ },0)
+}
+function prepareWorld(index,angle){
+ if(cachedWorld===index&&cachedAngle===angle)return
+ project(worldCtx,angle)
+ fracture(worldCtx,index)
+ cachedWorld=index;cachedAngle=angle
+}
+function enterWorldArt(index){
+ clearTimeout(paintTimer)
+ phase=index
+ if(!tex){moon.classList.add('waiting');return}
+ if(cachedWorld!==index)prepareWorld(index,Math.floor(index*939+t*.003))
+ displayWorld()
+}
+function displayWorld(){
+ ctx.save();ctx.globalCompositeOperation='copy';ctx.drawImage(worldBuffer,0,0);ctx.restore()
+ painted=cachedAngle+':false'
+ moon.classList.remove('waiting')
+}
+function paint(){
+ const landing=document.body.classList.contains('landing')
+ if(!tex){moon.classList.toggle('waiting',!landing);return}
+ const angle=Math.floor(phase*939+t*.003),key=angle+':'+landing
+ if(painted===key)return
+ if(landing){
+  project(ctx,angle);painted=key;moon.classList.remove('waiting')
+ }else{
+  prepareWorld(phase,angle);displayWorld()
+ }
+}
+function project(target,u){
+ const a=frame.data
 for(let j=0;j<pixels.length;j+=5){let p=pixels[j],v=tex[(pixels[j+2]+((pixels[j+1]+u)&4095))*4],l=pixels[j+3];a[p]=a[p+1]=a[p+2]=Math.max(2,(v-27)*(.08+l*1.62)+l*l*l*l*90+pixels[j+4]*(.52+l))}
-ctx.putImageData(frame,0,0);if(!document.body.classList.contains('landing'))fracture()}
+target.putImageData(frame,0,0)
+}
 let seed=13,R=()=> (seed=seed*16807%2147483647)/2147483647
 const dot=(x,y,r)=>'<circle fill="currentColor" stroke="none" cx="'+x+'" cy="'+y+'" r="'+r+'"/>',path=d=>'<path d="'+d+'"/>'
 let b='<g stroke-width=".65" opacity=".48">'+path('M500 64V924M68 500H961M167 257H834M268 782H853M239 217V817M774 193V838')+'</g>',f=''
@@ -40,17 +81,17 @@ let g=dust.getContext('2d'),particles=[]
 for(let i=0;i<17000;i++){let a=R()*6.28,r=254+R()**3*240,x=r*Math.cos(a),y=r*Math.sin(a);if(i<6000){x=R()*1170-585;y=R()*940-470}else if(i<12000){x=R()*960-480;y=-x*.415+(R()+R()-1)*100}
 particles.push([840+x,600+y,R()**6*1.7+.35,R()*.82])}
 function render(){
-g.clearRect(0,0,1680,1200);g.fillStyle=document.body.classList.contains('dark')?'white':'black'
+g.clearRect(0,0,1680,1200);g.fillStyle='black'
 for(let [x,y,s,o] of particles){g.globalAlpha=o;g.fillRect(x+4*Math.sin(t*.00015+y),y+5*Math.cos(t*.00012+x),s,s)}
 nodes.innerHTML=[0,2,4].map(a=>'<g transform="rotate(-22 500 500)">'+dot(500+523*Math.cos(a+t*.00005),500+148*Math.sin(a+t*.00005),a?4:8)+'</g>').join('')}
 document.addEventListener('pointermove',e=>{if(!paused&&!panel.open)sky.style.translate=(e.clientX/innerWidth-.5)*13+'px '+(e.clientY/innerHeight-.5)*11+'px'})
 render();let last=0
 setInterval(()=>{if(!paused&&!document.hidden&&!document.querySelector('dialog[open]')){t+=65;render();if(t-last>320){paint();last=t}}},65)
-motion.onclick=()=>toggle(!paused);document.querySelector('[title="切换明暗模式"]').addEventListener('click',render)
+motion.onclick=()=>toggle(!paused)
 
 // A stable network of split facets for the atlas. Only the rendering canvas is cut.
 let fracturePhase,facets
-function fracture(){
+function fracture(ctx,phase){
  if(fracturePhase!==phase){
   fracturePhase=phase
   facets=document.createElement('canvas');facets.width=facets.height=850

@@ -68,6 +68,7 @@ const Collections=(()=>{
         }).join('')||'<div class="vacant"><small>＋　 00 / 00</small><h3>暂无匹配的档案</h3></div>'
       }
       draw()
+      if(!state.trash)archiveShortcuts(root.querySelector('#register'),()=>list())
       root.querySelector('input').oninput=e=>{state.q=e.target.value;draw()}
       root.onchange=e=>{if(e.target.dataset.k){state[e.target.dataset.k]=e.target.value;draw()}}
       root.onclick=async e=>{

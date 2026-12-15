@@ -110,7 +110,7 @@ function edit(k,i=-1,w=selected){
   const renderFields=arr=>arr.map(([key,label])=>inputField(key,label,r[key])).join('')
   const body=k?inputField('name','角色名称',r.name)+'<label>所属世界<select name="worldId">'+worlds.map(o=>'<option value="'+o.id+'" '+(o.id===r.worldId?'selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>'+inputField('body','档案正文',r.body):
     renderFields(fields.slice(0,4))+'<details><summary>世界设定与标签</summary>'+renderFields(fields.slice(4))+'</details>'+
-    '<details><summary>封面与代表图</summary>'+Object.entries(Model.images).map(([key,label])=>'<label>'+label+'<input type=file name="'+key+'" accept="image/png,image/jpeg,image/gif,image/webp"></label>'+(r[key]?'<img id="'+key+'" alt="'+label+'"><label><input type=checkbox name="remove'+key+'">移除'+label+'</label>':'')).join('')+'</details>'
+    '<details><summary>封面与代表图</summary>'+Object.entries(Model.images).filter(([k])=>k!=='mapImage'||!r.mapImage).map(([key,label])=>'<label>'+label+'<input type=file name="'+key+'" accept="image/png,image/jpeg,image/gif,image/webp"></label>'+(r[key]?'<img id="'+key+'" alt="'+label+'"><label><input type=checkbox name="remove'+key+'">移除'+label+'</label>':'')).join('')+'</details>'
   show('<h2>'+(i<0?'新建':'编辑')+(k?'角色':'世界')+'</h2><form>'+body+'<div class="flex actions"><button class=solid>保存档案</button>'+(i>=0?'<button type=button onclick="removeEntry('+k+','+i+')">删除</button>':'')+'</div></form>')
   displayImages(r)
   panel.querySelector('form').onsubmit=async e=>{
@@ -125,6 +125,7 @@ function edit(k,i=-1,w=selected){
         Model.assign(next,next.code)
         if(worlds.some(o=>o.id!==r.id&&o.displayNumber===next.displayNumber))throw Error('编号已被其他世界使用，请更换。')
         for(const key of Object.keys(Model.images)){
+          if(!values.has(key))continue
           if(values.has('remove'+key))delete next[key]
           const file=values.get(key)
           if(file.size){await checkImage(file);next[key]=file}

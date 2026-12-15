@@ -137,6 +137,7 @@ const Characters=(()=>{
         '<p>暂无匹配的角色。</p>'
     }
     draw()
+    if(!state.trash)archiveShortcuts(root.querySelector('#shelf'),()=>library())
     root.querySelector('#query').oninput=e=>{state.q=e.target.value;draw()}
     root.onchange=e=>{
       const k=e.target.dataset.filter
@@ -190,7 +191,7 @@ const Characters=(()=>{
     draw();box.showModal()
   }
   function refs(r,target){return Catalog.links(r).has(target)||r.relations?.some(x=>x.target===target)||r.fields?.some(f=>f.type==='link'&&f.value===target)}
-  function read(r){
+  function read(r,returnMap){
     Desk.context(2,r.worldId,r)
     const root=mount("")
     const w=world(r), photos=Studio.photos(r)
@@ -216,7 +217,7 @@ const Characters=(()=>{
       }).join('')
       return section(i,html+(fields?'<div class="facts">'+fields+'</div>':''))
     }).join('')
-    root.innerHTML=(`<div class="bar actions"><button data-action="back">← 角色库</button>
+    root.innerHTML=(`<div class="bar actions"><button data-action="back">← ${typeof returnMap==='function'?'地图档案':'角色库'}</button>
       ${main(r)?'<button data-action="focus">主图焦点</button>':''}<button data-action="favorite">${r.favorite?'★ 已收藏':'☆ 收藏'}</button><button data-action="copy">复制</button>
       <button data-action="delete">删除</button><button class="solid" data-action="edit">编辑</button><button data-action="publish">导出</button></div>
       <div class="spread"><div class="portrait"><div class="bar"><small>FIG.　${id(1,people.indexOf(r))}</small>＋</div>
@@ -224,6 +225,15 @@ const Characters=(()=>{
       <div class="bar"><button data-action="world">${esc(w.name)} ↗</button><small>${r.updatedAt.slice(0,10)}</small></div></div>
       <div class="reading"><small>PERSONAL ARCHIVE　 /　人物志</small><h2>${esc(r.name)}</h2>
       <em>${esc(vals(r,'英文名'))}</em>${r.epigraph?`<blockquote>${esc(r.epigraph)}</blockquote>`:''}<p class="intro">${esc(r.body)}</p>${content||'<p>尚未填写设定。</p>'}</div></div>`)
+    const gallery=root.querySelector('.reading .gallery')
+    if(gallery){
+      const observer=new ResizeObserver(entries=>{
+        for(const {target} of entries)target.style.gridRowEnd='span '+(Math.ceil(target.getBoundingClientRect().height)+18)
+      })
+      for(const tile of gallery.children)observer.observe(tile)
+    }
+    const linkedMaps=MapFiles.pages(w).filter(m=>m.info?.refs?.includes(r.id))
+    if(linkedMaps.length)root.querySelector('.reading').insertAdjacentHTML('beforeend','<h3>关联地图</h3>'+linkedMaps.map(m=>`<button class="inline" onclick="MapFiles.read('${w.id}','${m.id||''}'||null)">${esc(m.name)} ↗</button>`).join(''))
     const original=root.querySelector('.hero img')
     if(original){
       const copy=original.cloneNode();copy.className='closeup';root.querySelector('.portrait').append(copy)
@@ -239,20 +249,24 @@ const Characters=(()=>{
       }
       try{
         switch(d.action){
-          case 'back':return library()
+          case 'back':return typeof returnMap==='function'?returnMap():library()
           case 'world':return detail(0,worlds.indexOf(w))
           case 'publish':return Publication.open(r)
           case 'edit':return Editor.open(r,w.id)
           case 'favorite':return await update({...r,favorite:!r.favorite},()=>read(people.find(x=>x.id===r.id)))
-          case 'copy':{
-            const copy={...structuredClone(r),...Model.create('character',r.name+' · 副本',w.id),body:r.body,favorite:false}
-            return await update(copy,()=>read(people.find(x=>x.id===copy.id)))
-          }
-          case 'delete':
-            if(await Desk.confirmBox(`确认删除「${r.name}」？有 ${related.length} 条记录关联此档案，可在角色库回收站恢复。`))await update({...r,deleted:true},()=>library(w.id))
+          case 'copy':return await copyRecord(r)
+          case 'delete':return await removeRecord(r,()=>library(w.id))
         }
       }catch(err){failure(err)}
     }
   }
-  return {library,read,plate,picture,chapters,options,defaults,types,keywords,preview,refs,mount}
+  async function copyRecord(r){
+    const copy={...structuredClone(r),...Model.create('character',r.name+' · 副本',r.worldId),body:r.body,favorite:false}
+    await update(copy,()=>read(Archive.byId(copy.id)))
+  }
+  async function removeRecord(r,done){
+    if(await Desk.confirmBox(`确认删除「${r.name}」？有 ${Catalog.back(r).length} 条记录关联此档案，可在角色库回收站恢复。`,undefined,'移入回收站'))
+      await update({...r,deleted:true},done)
+  }
+  return {copyRecord,removeRecord,library,read,plate,picture,chapters,options,defaults,types,keywords,preview,refs,mount}
 })()
