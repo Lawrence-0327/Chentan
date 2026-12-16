@@ -31,7 +31,7 @@ const Desk=(()=>{
     if(panel.open)panel.close()
     context(0);document.body.classList.add('landing');theme(localStorage.dark!=='false')
     sky.classList.remove('zoom');paint();warmWorld(selected)
-    directory.innerHTML=`<small class="kicker">BY <span style="font:14px var(--song);letter-spacing:.15em;white-space:nowrap;color:var(--ink)">翻涌海味咕噜果</span></small><h1>沉檀录</h1><div class="en">The Chentan Archives</div><div id="books">${names.slice(1).map((_,i)=>book(i+1)).join('')}</div>`
+    directory.innerHTML=`<h1>沉檀录</h1><div class="en">The Chentan Archives</div><div id="books">${names.slice(1).map((_,i)=>book(i+1)).join('')}</div>`
     const points=[[23,32],[48,14],[78,28],[89,59],[72,81],[48,88],[20,70],[11,49]]
     constellation.innerHTML=points.map(([x,y],j)=>`<button style="left:${x}%;top:${y}%" title="${names[j+1]}" onclick="Desk.route(${j+1})" data-point="${j+1}"><i></i>${pad(j+1)}</button>`).join('')
     for(const b of document.querySelectorAll('#books button,#constellation button')){
@@ -42,7 +42,7 @@ const Desk=(()=>{
     const nav=document.querySelector('header nav')
     nav.innerHTML=`<button onclick="Desk.utility(1)">＋ 快捷创建</button><button onclick="Desk.utility(2)">最近编辑</button><button onclick="Desk.utility(3)">收藏夹</button>`
     const footer=document.querySelector('footer')
-    if(!footer.querySelector('.tools2'))footer.querySelector('.scale').outerHTML=`<div class="tools2">${[4,5,6].map(i=>`<button onclick="Desk.utility(${i})">${aids[i]}</button>`).join('')}</div>`
+    if(!footer.querySelector('.tools2'))footer.querySelector('.scale').outerHTML=`<div class="tools2"><button id="releaseButton" onclick="ReleaseLog.open()">更新记录</button>${[4,5,6].map(i=>`<button onclick="Desk.utility(${i})">${aids[i]}</button>`).join('')}</div>`
     const profile=JSON.parse(localStorage.profile||'{}')
     const account=document.querySelector('.tools2 button:last-child')
     account.textContent=profile.nick||'个人设置';account.title='个人设置'
@@ -211,7 +211,7 @@ const Desk=(()=>{
   }
   function settings(){
     const profile=JSON.parse(localStorage.profile||'{}')
-    show(`<h2>个人设置</h2><small>沉檀录　/　Windows　1.3.8</small><p class="kicker">创作者　<span style="font:14px var(--song);letter-spacing:.15em;white-space:nowrap;color:var(--ink)">翻涌海味咕噜果</span></p><form id="prefs"><label>昵称<input name="nick" value="${esc(profile.nick)}"></label><label>简介<textarea name="bio">${esc(profile.bio)}</textarea></label>
+    show(`<h2>个人设置</h2><small>沉檀录　/　Windows　1.3.9</small><p class="kicker">创作者　<span style="font:14px var(--song);letter-spacing:.15em;white-space:nowrap;color:var(--ink)">翻涌海味咕噜果</span></p><form id="prefs"><label>昵称<input name="nick" value="${esc(profile.nick)}"></label><label>简介<textarea name="bio">${esc(profile.bio)}</textarea></label>
       <label>头像<input type="file" name="avatar" accept="image/*"></label><img id="avatarPreview" ${profile.avatar?'':'hidden'} height="64">
       <label><input type="checkbox" name="dark" ${localStorage.dark!=='false'?'checked':''}>深色观测台</label>
       <label><input type="checkbox" name="motion" ${paused?'':'checked'}>开启动效</label><button class="solid">保存设置</button></form>`)

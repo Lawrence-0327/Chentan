@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-src 'none'"><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" href="atlas.css?v=138" as="style"><link rel="preload" href="atlas-first.webp" as="image"><link rel="preload" href="luna.jpg" as="image"><link rel="preload" href="ink.png" as="image"><title>沉檀录 V1.3.8 · 私人宇宙观测台</title>
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-src 'none'"><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" href="atlas.css?v=138" as="style"><link rel="preload" href="atlas-first.webp" as="image"><link rel="preload" href="luna.jpg" as="image"><link rel="preload" href="ink.png" as="image"><title>沉檀录 V1.3.9 · 私人宇宙观测台</title>
 <style>
 *{box-sizing:border-box}body{--bg:#f5f5f3;--ink:#111;--mut:#737373;--line:#d1d1d1;margin:0;background:var(--bg);color:var(--ink);font:14px "Noto Sans CJK SC","Microsoft YaHei",sans-serif;--song:"Noto Serif CJK SC","Songti SC",SimSun,serif}
 body.manualTheme:not(.still){transition:background-color .24s,color .24s}body.dark #dust{filter:invert(1)}body.dark{--bg:#090909;--ink:#eee;--line:#424242;--mut:#aaa}
@@ -30,7 +30,7 @@ header nav .navAtlas{border-bottom:1px solid currentColor;color:var(--ink)}
 #panel .binRow button{font-size:14px;padding:6px 0}
 #panel .binRow small{opacity:.7}
 #purgeSelected:disabled{opacity:.45}
-</style><link rel="stylesheet" href="archive.css?v=138">
+</style><link rel="stylesheet" href="archive.css?v=139">
 <body inert class="landing dark"><header><button class=brand onclick="Desk.home()"><svg viewBox="0 0 50 46"><circle cx="25" cy="23" r="16"/><ellipse cx="25" cy="23" rx="26" ry="7" transform="rotate(-36 25 23)"/><circle cx="25" cy="23" r="6" fill="currentColor"/><path d="M25 0V46"/></svg>CHENTAN</button>
 <nav><button onclick="Desk.home()">观测台</button><button onclick="Desk.art()">世界档案</button><button onclick="Desk.route(2)">角色档案</button></nav>
 <div class=tools><button id="inbox" title="灵感收件箱" onclick="Studio.inbox()"><svg viewBox="0 0 24 24"><path d="M12 1Q12 12 1 12Q12 12 12 23Q12 12 23 12Q12 12 12 1Z"/><path d="M19 1v6M16 4h6"/></svg><span>灵感</span></button><button title="搜索档案" onclick="search()"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="M16 16L22 22"/></svg></button><i></i><button title="切换明暗模式" onclick="document.body.classList.add('manualTheme');localStorage.dark=document.body.classList.toggle('dark')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/></svg></button><button id=motion onclick="toggle(!paused)"></button></div></header>
@@ -40,11 +40,11 @@ header nav .navAtlas{border-bottom:1px solid currentColor;color:var(--ink)}
 <div id="constellation"></div><div class=pager><button title="上一个世界" id=prev onclick="choose(selected-1)"></button><span id=count></span><button title="下一个世界" id=next onclick="choose(selected+1)"></button></div><button id="publishOrbit" onclick="Publication.open()"><small>PUBLICATION</small>档案出版</button></main>
 <footer><span>观测中　SYSTEM ONLINE</span><div class=scale></div><time id=clock></time></footer>
 <dialog id=panel></dialog>
-<link rel="stylesheet" href="wiki.css?v=138"><script src="writer.js?v=138"></script><script src="catalog.js?v=138"></script><script src="model.js?v=138"></script>
-<script src="store.js?v=138"></script>
-<script src="archive.js?v=138"></script>
-<script src="zip.js?v=138"></script><script src="backup.js?v=138"></script>
-<script src="components.js?v=138"></script>
-<script src="visual.js?v=138"></script>
-<script src="connections.js?v=138"></script><script src="collections.js?v=138"></script><link rel="stylesheet" href="collections.css?v=138"><script src="desk.js?v=138"></script>
-<link rel="stylesheet" href="characters.css?v=138"><script src="characters.js?v=138"></script><script src="editor.js?v=138"></script><script src="wiki.js?v=138"></script><script src="compose.js?v=138"></script><link rel="stylesheet" href="studio.css?v=138"><script src="studio.js?v=138"></script><link rel="stylesheet" href="edition.css?v=138"><script src="years.js?v=138"></script><script src="charts.js?v=138"></script><link rel="stylesheet" href="publication.css?v=138"><script src="publication.js?v=138"></script><link rel="stylesheet" href="documents.css?v=138"><script src="word.js?v=138"></script><script src="documents.js?v=138"></script><script src="shortcuts.js"></script><script src="mapfiles.js?v=138"></script><script src="atlas.js?v=138"></script><script src="local.js"></script><script src="app.js?v=138"></script></body></html>
+<link rel="stylesheet" href="wiki.css?v=139"><script src="writer.js?v=139"></script><script src="catalog.js?v=139"></script><script src="model.js?v=139"></script>
+<script src="store.js?v=139"></script>
+<script src="archive.js?v=139"></script>
+<script src="zip.js?v=139"></script><script src="backup.js?v=139"></script>
+<script src="components.js?v=139"></script>
+<script src="visual.js?v=139"></script>
+<script src="connections.js?v=139"></script><script src="collections.js?v=139"></script><link rel="stylesheet" href="collections.css?v=139"><script src="releases.js?v=139"></script><script src="desk.js?v=139"></script>
+<link rel="stylesheet" href="characters.css?v=139"><script src="characters.js?v=139"></script><script src="editor.js?v=139"></script><script src="wiki.js?v=139"></script><script src="compose.js?v=139"></script><link rel="stylesheet" href="studio.css?v=139"><script src="studio.js?v=139"></script><link rel="stylesheet" href="edition.css?v=139"><script src="years.js?v=139"></script><script src="charts.js?v=139"></script><link rel="stylesheet" href="publication.css?v=139"><script src="publication.js?v=139"></script><link rel="stylesheet" href="documents.css?v=139"><script src="word.js?v=139"></script><script src="documents.js?v=139"></script><script src="shortcuts.js"></script><script src="mapfiles.js?v=139"></script><script src="atlas.js?v=139"></script><script src="local.js"></script><script src="app.js?v=139"></script></body></html>

@@ -58,18 +58,21 @@ const Documents=(()=>{
     const fs=(r.fields||[]).filter(f=>!f.hidden&&f.section===i&&normalize(f.value)&&
      (i===6?flags.notes:f.key==='人物结局'||f.label==='人物结局'?flags.ending:flags.info)&&
      (f.type!=='link'||flags.links)&&(f.type!=='image'||flags.images))
-    if(fs.length)add('h',title)
+    const relations=i===4&&flags.links&&r.relations?.length
+    if(fs.length||relations)add('h',i===4?'人物关系':title)
     for(const f of fs){
      if(f.type==='image')image(photos.find(p=>p.id===f.value)?.blob,f.label)
      else field(f.label,f.type==='link'?get(f.value):f.value)
     }
+    if(relations){
+   for(const rel of r.relations||[]){
+    add('sub',get(rel.target)+'　/　'+(rel.name||'人物关系'))
+    ;['描述','我的认知','对方认知','关系变化'].forEach((l,i)=>field(l,rel['v'+i]))
+   }
+    }
    })
   }
   if(flags.links){
-   for(const rel of r.relations||[]){
-    add('h',get(rel.target)+'　/　'+(rel.name||'人物关系'))
-    ;['描述','我的认知','对方认知','关系变化'].forEach((l,i)=>field(l,rel['v'+i]))
-   }
    for(const link of r.links||[])field(link.label||'关联',get(link.target))
   }
   if(flags.notes)field('创作备注',r.notes)
@@ -81,15 +84,17 @@ const Documents=(()=>{
   const lines=[(md?'# ':'')+encode(d.title),d.kind]
   for(const b of d.blocks){
    if(b.blob){if(paths)lines.push('!['+encode(b.text)+']('+paths.get(b.blob)+')');continue}
-   const head=b.type==='h'&&md?'## ':b.type==='quote'&&md?'> ':''
-   lines.push(head+(b.label?encode(b.label)+'　':'')+encode(b.text).replace(/\n/g,md?'  \n':'\n'))
+   const head=b.type==='h'?(md?'## ':'【'):b.type==='sub'?(md?'### ':'  · '):b.type==='quote'&&md?'> ':''
+   lines.push(head+(b.label?encode(b.label)+'　':'')+encode(b.text).replace(/\n/g,md?'  \n':'\n')+(!md&&b.type==='h'?'】':''))
   }
   return lines.join('\n\n')
  }
  const style=`.leaf{box-sizing:border-box;background:#fff;color:#111;width:100%;max-width:800px;margin:0 auto 16px;padding:7%;font:16px/1.9 'Noto Serif CJK SC',SimSun,serif;overflow-wrap:anywhere}
  .leaf header{display:flex;justify-content:space-between;align-items:center;height:auto;padding:0 0 15px;position:static;border-bottom:1px solid #999;font:11px monospace;letter-spacing:.13em}
  .leaf h1{font:normal 36px/1.5 'Noto Serif CJK SC',SimSun,serif;letter-spacing:.08em;margin:28px 0 16px}
- .leaf h2{font:normal 21px/1.6 'Noto Serif CJK SC',SimSun,serif;border-top:1px solid #aaa;padding-top:14px;margin:24px 0 10px}
+ #panel .proof .leaf h2,.leaf h2{font:normal 25px/1.6 'Noto Serif CJK SC',SimSun,serif;border-top:1px solid #aaa;padding-top:14px;margin:24px 0 10px}
+ .leaf h3{font:600 19px/1.6 'Noto Serif CJK SC',SimSun,serif;margin:22px 0 6px;letter-spacing:.04em}
+ .leaf h1,.leaf h2,.leaf h3{break-after:avoid}
  .leaf p,.leaf blockquote{white-space:pre-wrap;line-height:1.9;margin:8px 0;font-size:16px;color:#222}
  .leaf blockquote{border-left:1px solid;padding:4px 20px;margin:20px 0;font-style:italic}
  .leaf b{display:inline-block;font:13px sans-serif;color:#555;margin-right:24px;min-width:82px}
@@ -103,7 +108,7 @@ const Documents=(()=>{
   const toc=docs.length>1?`<article class="leaf"><header>CHENTAN　/　CONTENTS</header><h1>档案目录</h1>${docs.map((d,i)=>`<a href="#a${i}">${pad(i+1)}　${d.kind}　${esc(d.title)}</a>`).join('')}</article>`:''
   return toc+docs.map((d,i)=>`<article class="leaf" id="a${i}"><header><span>＋　CHENTAN　/　${d.kind}</span>${pad(i+1)}</header><h1>${esc(d.title)}</h1>${d.blocks.map(b=>{
    if(b.blob)return `<figure><img src="${src(b.blob)}" alt=""><figcaption>${esc(b.text)}</figcaption></figure>`
-   const tag=b.type==='h'?'h2':b.type==='quote'?'blockquote':'p'
+   const tag=b.type==='h'?'h2':b.type==='sub'?'h3':b.type==='quote'?'blockquote':'p'
    return `<${tag}>${b.label?'<b>'+esc(b.label)+'</b>':''}${esc(b.text)}</${tag}>`
   }).join('')}${credit?'<address>'+esc(credit)+'</address>':''}</article>`).join('')
  }
@@ -171,6 +176,7 @@ function open(initial){
  <select aria-label="类型" id="kind">${Characters.options([['','全部类型'],...kinds.map(k=>[k,Model.kinds[k]])],'')}</select></div>
  <input id="findRecord" type="search" placeholder="搜索名称或标签"><div id="records"></div>
  <div class="bar"><small id="countDocs"></small><button id="chooseAll">全选搜索结果</button><button id="clearDocs">清空选择</button></div>
+ <div id="sequence" hidden><h4>收录顺序</h4><small>拖动条目或点击 ↑ ↓ 调整顺序</small><div id="ordered"></div></div>
  <h4>02　包含内容</h4><div class="duo">${Object.entries(flags).map(([k,v])=>`<label><input type="checkbox" name="${k}" ${['ending','notes'].includes(k)?'':'checked'}>${v}</label>`).join('')}</div>
  <h4>03　格式与署名</h4><div class="duo"><select id="fileType" aria-label="导出格式">${Characters.options(Object.entries(titles),'docx')}</select><select id="sheetSize" aria-label="纸张尺寸"><option>A4</option><option>A5</option><option>B5</option></select></div>
  <input id="byline" maxlength="80" placeholder="作者署名（选填）"><p id="bookHint"></p>
@@ -198,7 +204,11 @@ function open(initial){
   $('sheetSize').hidden=!['pdf','docx'].includes(format.value)
   const settings=Object.fromEntries(Object.keys(flags).map(k=>[k,controls.querySelector('[name='+k+']').checked]))
   settings.images&&=hasMedia
-  const selected=(records.length?records:[demo]).filter(r=>chosen.has(r.id))
+  const selected=records.length?[...chosen].map(id=>db.get(id)).filter(Boolean):chosen.size?[demo]:[]
+  $('sequence').hidden=mode.value!=='pick'||selected.length<2
+  const order=$('ordered'),top=order.scrollTop
+  order.innerHTML=$('sequence').hidden?'':selected.map((r,i)=>`<div draggable="true" data-pos="${i}"><small>⠿ ${pad(i+1)}</small><span>${esc(r.name)}<small>${esc(Model.kinds[r.kind]+' · '+(db.get(r.worldId)?.name||r.code||'未分配'))}</small></span><button data-delta="-1" aria-label="上移${esc(r.name)}" ${i?'':'disabled'}>↑</button><button data-delta="1" aria-label="下移${esc(r.name)}" ${i===selected.length-1?'disabled':''}>↓</button></div>`).join('')
+  order.scrollTop=top
   docs=selected.map(r=>collect(r,settings,db))
   credit=$('byline').value.trim()
   $('countDocs').textContent='已选 '+docs.length+' 份'
@@ -211,11 +221,50 @@ function open(initial){
   preview.innerHTML=docs.length?html(docs,credit,b=>{if(!cache.has(b)){const u=URL.createObjectURL(b);cache.set(b,u);urls.push(u)}return cache.get(b)}):'<div class="vacant">请选择要导出的档案</div>'
   preview._urls=[...cache.values()]
  }
+ const orderList=$('ordered')
+ let dragIndex=null
+ function reorder(from,to){
+  const ids=[...chosen]
+  if(from===to||to<0||to>=ids.length||!ids[from])return
+  ids.splice(to,0,ids.splice(from,1)[0])
+  chosen.clear()
+  ids.forEach(id=>chosen.add(id))
+  update()
+  const row=orderList.children[to]
+  row.scrollIntoView({block:'nearest'})
+  row.querySelector('button[data-delta="'+(to>from?1:-1)+'"]:enabled')?.focus({preventScroll:true})
+ }
+ orderList.onclick=e=>{
+  const button=e.target.closest('[data-delta]')
+  if(!button)return
+  const i=+button.parentElement.dataset.pos
+  reorder(i,i+Number(button.dataset.delta))
+ }
+ orderList.ondragstart=e=>{
+  dragIndex=Number(e.target.closest('[data-pos]').dataset.pos)
+  e.dataTransfer.effectAllowed='move'
+  e.dataTransfer.setData('text/plain',String(dragIndex))
+ }
+ function clearDrop(){orderList.querySelectorAll('[data-drop]').forEach(el=>delete el.dataset.drop)}
+ orderList.ondragover=e=>{
+  if(dragIndex===null)return
+  e.preventDefault();clearDrop()
+  const row=e.target.closest('[data-pos]')
+  if(row&&+row.dataset.pos!==dragIndex)row.dataset.drop=+row.dataset.pos>dragIndex?'after':'before'
+ }
+ orderList.ondragend=()=>{clearDrop();dragIndex=null}
+ orderList.ondrop=e=>{
+  e.preventDefault()
+  const row=e.target.closest('[data-pos]'),from=dragIndex
+  clearDrop();dragIndex=null
+  if(row&&from!==null)reorder(from,+row.dataset.pos)
+ }
  function changeMode(){
   kind.value=$('findRecord').value=''
   if(mode.value==='world'&&!scope.value)scope.value=worlds[0]?.id||''
   if(mode.value==='all')scope.value=''
   if(mode.value==='single'||mode.value==='pick'){
+   if(mode.value==='pick'&&chosen.size)return render()
    const first=group().find(r=>chosen.has(r.id))||group()[0]
    chosen.clear();if(first||!records.length)chosen.add(first?.id||demo.id)
   }

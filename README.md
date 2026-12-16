@@ -2,6 +2,8 @@
 
 **翻涌海味咕噜果** ｜ 个人创作工具 · 交互设计 · Web / Windows
 
+[V1.3.9 · Windows 累计更新包 ZIP](https://raw.githubusercontent.com/Lawrence-0327/Chentan/v1.3.9/updates/1.3.9/Chentan-Windows-1.3.9-patch.zip)
+
 [V1.3.8 · Windows x64 完整安装包和更新说明](https://github.com/Lawrence-0327/Chentan/releases/tag/v1.3.8)
 
 [V1.2.0 档案出版 · 网页与 Windows 更新包及安装说明](V1.2.md)
