@@ -94,7 +94,7 @@ const Compose=(()=>{
     $('#extras').onclick=e=>{const i=e.target.dataset.cut;if(i!==undefined){r.extra.splice(i,1);extras();mark()}}
     $('#more').onclick=()=>{r.extra.push({name:'',value:''});extras();mark();$('#extras').lastElementChild.querySelector('input').focus()}
     const targetLabel=x=>Model.kinds[x.kind]+' · '+x.name+' / '+x.id.slice(0,5)
-    Studio.picker($("#shared"),r,mark)
+    if(r.assetIds?.length)Studio.picker($('#shared'),r,mark)
     const connections=Connections.begin(r)
     connections.mount($('#crossLinks'),mark)
     function insert(i){
@@ -154,6 +154,7 @@ const Compose=(()=>{
       return false
     }})
     change(ed,false)
+    MediaPool.connect($('#insertImage'),$('#format'))
     $('#insertImage').onchange=e=>{addImage(e.target.files[0]);e.target.value=''}
     $('#format').onmousedown=e=>e.preventDefault()
     $('#format').onclick=async e=>{

@@ -1,30 +1,5 @@
 const Atlas=(()=>{
 const kinds={event:'历史事件',location:'地点',character:'人物',organization:'势力'}
-function chooseAsset(worldId,select){
- const assets=Catalog.all(worldId).filter(a=>a.kind==='asset'&&a.cover instanceof Blob&&/^image\/(png|jpeg|webp|gif)$/.test(a.cover.type))
- const dialog=document.createElement('dialog'),urls=new Map()
- dialog.className='decision atlasAssets'
- dialog.innerHTML=`<div class="bar"><small>GALLERY　/　${esc(Catalog.get(worldId)?.name)}</small><button aria-label="关闭素材选择">×</button></div>
- <h3>从素材档案选择</h3><input type="search" placeholder="搜索名称、文件夹、标签"><div class="assetChoices"></div>`
- document.body.append(dialog)
- const input=dialog.querySelector('input'),grid=dialog.querySelector('.assetChoices')
- function draw(){
-  const term=input.value.trim().toLowerCase()
-  grid.innerHTML=assets.filter(a=>[a.name,a.tags,a.folder,a.category].join(' ').toLowerCase().includes(term)).map(a=>{
-   if(!urls.has(a.id))urls.set(a.id,URL.createObjectURL(a.cover))
-   return `<button data-asset="${a.id}"><img loading="lazy" src="${urls.get(a.id)}" alt=""><span>${esc(a.name)}</span><small>${esc(a.folder||'未归类')}</small></button>`
-  }).join('')||`<p>${assets.length?'没有匹配的图片。':'当前世界还没有可用图片。可以先在素材档案上传，或从本地选择。'}</p>`
- }
- input.oninput=draw
- grid.onclick=e=>{
-  const asset=assets.find(a=>a.id===e.target.closest('button')?.dataset.asset)
-  if(asset){dialog.close();select(asset)}
- }
- dialog.querySelector('button').onclick=()=>dialog.close()
- dialog.onkeydown=e=>e.stopPropagation()
- dialog.onclose=()=>{for(const url of urls.values())URL.revokeObjectURL(url);dialog.remove()}
- draw();dialog.showModal();input.focus()
-}
 function imageSource(input,worldId){
  let picked=null
  if(worldId){
@@ -34,11 +9,11 @@ function imageSource(input,worldId){
   input.after(button,name)
   const required=input.required
   input.onchange=()=>{if(input.files.length){picked=null;input.required=required;name.textContent=''}}
-  button.onclick=()=>chooseAsset(worldId,a=>{
+  button.onclick=()=>MediaPool.pick(a=>{
    input.value='';input.required=false;picked=a;name.textContent='已选素材 · '+a.name
   })
  }
- return ()=>({mapImage:picked?.cover||input.files[0],mapAssetId:picked?.id||null})
+ return ()=>({mapImage:picked?.cover||input.files[0],mapAssetId:picked?.worldId===worldId?picked.id:null})
 }
 function startMap(w,current){
  const box=document.createElement('dialog')

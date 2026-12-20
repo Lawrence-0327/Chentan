@@ -27,7 +27,7 @@ const Store = (() => {
           meta.put(revision=1,'revision')
         }
         const all=records.getAll()
-        all.onsuccess=()=>result=all.result
+        all.onsuccess=()=>{result=all.result;{const check=meta.getKey("before140");check.onsuccess=()=>{if(check.result===undefined)meta.put(result,"before140")}}}
       }catch(e){error=e;tx.abort()}
     }
     return new Promise((resolve,reject)=>{

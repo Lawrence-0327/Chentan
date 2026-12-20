@@ -63,7 +63,7 @@ const Connections=(()=>{
     async function save(next,additional=[]){
       const updatedAt=new Date().toISOString()
       const rows=[...additional,{...next,updatedAt}]
-      for(const [id,links] of changes)rows.push({...Catalog.get(id),links,updatedAt})
+      for(const [id,links] of changes){const existing=rows.find(x=>x.id===id);if(existing)existing.links=links;else rows.push({...Catalog.get(id),links,updatedAt})}
       await Archive.batch(rows)
     }
     return {mount,save}

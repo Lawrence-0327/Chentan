@@ -206,10 +206,9 @@ const Characters=(()=>{
     const content=chapters.map((c,i)=>{
       let html=''
       if(i===4){
-        html=(r.relations||[]).map(x=>`<div class="bond">${link(x.target)}　${esc(x.name)}
+        html=Bonds.view(r).map(x=>`<div class="bond"><small>${x.direction==='both'?'双向':x.direction==='single'?'单向 →':'旧关系'}</small>　${link(x.target)}　${esc(x.name)}
           ${['描述','我的认知','对方认知','关系变化'].map((l,j)=>x['v'+j]?`<p><small>${l}　</small>${esc(x['v'+j])}</p>`:'').join('')}</div>`).join('')
         if(r.links?.length)html+='<p>关联档案　'+r.links.map(x=>esc(x.label)+' '+link(x.target)).join('　')+'</p>'
-        if(related.length)html+='<p>反向引用　'+related.map(x=>esc(Connections.labels(x,r.id))+' '+link(x.id)).join('　')+'</p>'
       }else if(i===5&&photos.length)html='<div class="gallery">'+photos.map((p,j)=>`<button data-photo="${j}">${picture(p)}<small>${esc(p.type)}　${esc(p.caption)}</small></button>`).join('')+'</div>'
       const fields=attrs.filter(f=>f.section===i).map(f=>{
         const v=f.type==='link'?link(f.value):f.type==='image'?photos.map((p,j)=>p.id===f.value?`<button data-photo="${j}">${picture(p)}</button>`:'').join(''):esc([f.value].flat().join('、'))
@@ -225,6 +224,8 @@ const Characters=(()=>{
       <div class="bar"><button data-action="world">${esc(w.name)} ↗</button><small>${r.updatedAt.slice(0,10)}</small></div></div>
       <div class="reading"><small>PERSONAL ARCHIVE　 /　人物志</small><h2>${esc(r.name)}</h2>
       <em>${esc(vals(r,'英文名'))}</em>${r.epigraph?`<blockquote>${esc(r.epigraph)}</blockquote>`:''}<p class="intro">${esc(r.body)}</p>${content||'<p>尚未填写设定。</p>'}</div></div>`)
+    root.querySelector('.reading').insertAdjacentHTML('beforeend',Chapters.references(r))
+    if(typeof returnMap==='function')Desk.bindBack(returnMap,'返回舆图')
     const gallery=root.querySelector('.reading .gallery')
     if(gallery){
       const observer=new ResizeObserver(entries=>{
@@ -245,7 +246,7 @@ const Characters=(()=>{
       if(d.photo!==undefined)return preview(photos,+d.photo)
       if(d.link){
         const target=Archive.byId(d.link)
-        return target.kind==='character'?read(target):Wiki.read(target)
+        return Desk.follow(target.id)
       }
       try{
         switch(d.action){

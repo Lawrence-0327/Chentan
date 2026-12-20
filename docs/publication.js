@@ -1,6 +1,5 @@
 const Publication=(()=>{
  const themes=['观测档案','艺术画册','机密档案','极简留白']
- const sample={id:'sample',name:'沈照临',epigraph:'极夜尽头，仍有一盏灯。',fields:Object.entries({'英文名':'Shen Zhaolin','身份':'守灯人','年龄':'27','身高':'186 cm'}).map(([key,value])=>({key,value}))}
  function open(initial){
   Desk.context(2,initial?.worldId||'')
   const root=Characters.mount('<div class="pub"></div>')
@@ -19,13 +18,12 @@ const Publication=(()=>{
    <small role="status"></small><button class="solid">导出图片</button></div>`
   const $=name=>box.querySelector('[name="'+name+'"]')
   const canvas=box.querySelector('canvas'),button=box.querySelector('.solid'),info=box.querySelector('[role=status]')
-  box.querySelector("#documentsTab").onclick=()=>Documents.open(record===sample?null:record)
+  box.querySelector("#documentsTab").onclick=()=>Documents.open(record)
   const scope=bar.querySelector('[data-scope]')
   let token=0,record,theme=0
   function list(){
    const rows=people.filter(r=>!scope.value||r.worldId===scope.value)
    const options=rows.map(r=>[r.id,r.name+' · '+worlds.find(w=>w.id===r.worldId)?.name])
-   if(!scope.value||!rows.length)options.push(['sample','排版示例 · 沈照临（不入库）'])
    $('person').innerHTML=Characters.options(options,initial?.id)
    draw()
   }
@@ -35,7 +33,9 @@ const Publication=(()=>{
   async function draw(){
    const seq=++token
    button.disabled=true
-   record=people.find(r=>r.id===$('person').value)||sample
+   record=people.find(r=>r.id===$('person').value)
+   canvas.hidden=!record
+   if(!record){info.textContent='暂无可导出的角色，请先创建角色。';return}
    const r=record,pic=$('picture').checked&&Studio.main(r)
    info.textContent='排版中…'
    let bitmap
@@ -49,7 +49,7 @@ const Publication=(()=>{
     const flags=Object.fromEntries([...box.querySelectorAll('input[type=checkbox]')].map(e=>[e.name,e.checked]))
     render(canvas,unit,r,bitmap,theme,flags,$('credit').value.trim())
     canvas.parentElement.dataset.size=canvas.width+' × '+canvas.height+' PX　＋'
-    info.textContent=r===sample?'示例预览 · 不写入资料库':'仅导出画面可见内容'
+    info.textContent='仅导出画面可见内容'
     button.disabled=false
    }catch(e){console.error(e);info.textContent='排版失败，请更换主图或降低分辨率'}finally{bitmap?.close()}
   }
@@ -135,7 +135,7 @@ const Publication=(()=>{
      const parts=Array.from(r.epigraph),count=Math.ceil(parts.length/34)
      for(let i=0;i<count;i++)label(parts.slice(i*34,i*34+34).join(''),64,H-137-(count-1-i)*37,31)
     }
-    if(flags.world)label(r===sample?'白夜之海':worlds.find(w=>w.id===r.worldId)?.name||'',64,H-45,23,W*.32)
+    if(flags.world)label(worlds.find(w=>w.id===r.worldId)?.name||'',64,H-45,23,W*.32)
     g.textAlign='right';label(credit||'C H E N T A N',W-64,H-45,22,W*.52)
     if(flags.water){
      g.textAlign='center';g.globalAlpha=.22

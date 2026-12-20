@@ -1,8 +1,13 @@
 let paused,t=0
 document.body.classList.toggle('dark',localStorage.dark!=='false')
 function toggle(v){paused=v;localStorage.paused=v;document.body.classList.toggle('still',v);motion.title=v?'开启动效':'暂停动效';motion.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(v?'M6 4L20 12L6 20Z':'M8 4V20M16 4V20')+'"/></svg>'}
-toggle(localStorage.paused?localStorage.paused==='true':matchMedia('(prefers-reduced-motion: reduce)').matches)
-function tick(){clock.textContent=new Date().toISOString().slice(0,19).replace('T','  ')+' UTC'}tick();setInterval(tick,1000)
+toggle(localStorage.paused==='true')
+function tick(){
+ const d=new Date(),num=n=>String(n).padStart(2,'0')
+ clock.textContent=[d.getFullYear(),num(d.getMonth()+1),num(d.getDate())].join('-')+'  '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(num).join(':')
+ clock.title=Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+tick();setInterval(tick,1000)
 let phase=0,tex,ctx=moon.getContext('2d'),frame=ctx.createImageData(850,850),img=new Image(),pixels=[]
 for(let j=0;j<850;j++)for(let i=0;i<850;i++){
 let x=(i-425)/425,y=(j-425)/425,z=Math.sqrt(1-x*x-y*y)

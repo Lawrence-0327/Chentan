@@ -70,6 +70,38 @@ const Desk=(()=>{
     context(1)
     show(`<div class="bar"><h2>世界档案</h2><button onclick="Atlas.open(worlds[selected]?.id)">世界舆图</button><button onclick="Desk.art()">艺术浏览</button><button onclick="Desk.utility(4)">回收站</button><button class="solid" onclick="edit(0)">＋ 新建世界</button></div><input type="search" placeholder="世界名称或编号" oninput="this.nextElementSibling.innerHTML=items(0,this.value)"><div>${items(0)||'暂无档案'}</div>${toolsLink}`)
   }
+  // Attach return paths to the current view only. A new module starts fresh.
+  function bindBack(fn,label){
+    const section=panel.querySelector('section')
+    if(!section)return
+    section.previousView={fn,label}
+    const local=section.querySelector('[data-action="back"],[data-act="back"],[data-chapter-back]')
+    if(local){
+      local.textContent='← '+label
+      local.onclick=e=>{e.stopPropagation();fn()}
+    }
+    panel.querySelector('[data-return]').onclick=fn
+  }
+  function follow(id,restore,label){
+    if(!get(id))return
+    const section=panel.querySelector('section'),top=panel.scrollTop
+    const prev=section?.previousView,source=activeRecord
+    if(!restore&&get(source)&&source!==id){
+      label=get(source).name
+      restore=()=>{
+        const old=get(source)
+        if(!old)return prev?prev.fn():home()
+        visit(source)
+        if(prev)bindBack(prev.fn,prev.label)
+      }
+    }
+    visit(id)
+    if(restore)bindBack(()=>{
+      restore()
+      const current=panel.querySelector('section')
+      requestAnimationFrame(()=>{if(current?.isConnected)panel.scrollTop=top})
+    },label||'返回')
+  }
   function visit(id){
     const r=get(id)
     if(!r)return
@@ -226,6 +258,7 @@ const Desk=(()=>{
           c.width=c.height=144;c.getContext('2d').drawImage(image,0,0,144,144);image.close();profile.avatar=c.toDataURL()
         }
         localStorage.profile=JSON.stringify({...profile,nick:f.get('nick'),bio:f.get('bio')})
+        await MediaPool.avatar().catch(()=>Desk.notify('头像未能归集'))
         localStorage.dark=f.has('dark');toggle(!f.has('motion'));home()
       }catch(err){failure(err)}
     }
@@ -243,5 +276,5 @@ const Desk=(()=>{
   }
   panel.addEventListener('cancel',e=>protect(e))
   panel.addEventListener('click',e=>protect(e),true)
-  return {touch:()=>{touched=true},protect,tool:i=>{aux=i;activeRecord=""},context,route,worldNav,art,home,worldList,frame,utility,restore,copy,visit,create,pick,all,opts,confirmBox,notify,clean:()=>{touched=false;context(document.body.classList.contains("landing")?0:1)}}
+  return {touch:()=>{touched=true},protect,tool:i=>{aux=i;activeRecord=""},context,route,worldNav,art,home,worldList,frame,utility,restore,copy,visit,follow,bindBack,create,pick,all,opts,confirmBox,notify,clean:()=>{touched=false;context(document.body.classList.contains("landing")?0:1)}}
 })()

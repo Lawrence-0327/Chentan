@@ -165,7 +165,9 @@ function backupPanel(){
     }catch(err){failure(err)}finally{button.disabled=false}
   }
 }
-Archive.init().then(()=>{
+Archive.init().then(async()=>{
+  await MediaPool.avatar().catch(()=>Desk.notify("头像未能归集，原图仍保留在个人设置中。"))
+  MediaPool.observe()
   const legacy=Archive.active().filter(r=>r.kind==='world')[Number(localStorage.currentWorld)]
   refresh(localStorage.selectedWorld||legacy?.id)
   Desk.home();document.body.inert=false;Local.schedule();if(location.hash==="#atlas")Atlas.open(worlds[selected]?.id);if(location.hash==="#publication")Publication.open();if(location.hash==="#documents")Documents.open()

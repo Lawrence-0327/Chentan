@@ -2,7 +2,6 @@ const Documents=(()=>{
  const {strToU8,zipSync}=ZipTools
  const kinds=['world','character','entry','location','organization','event','chapter','idea','asset']
  const titles={docx:'Word 文档 · DOCX',pdf:'打印 / 另存为 PDF',html:'独立网页 · HTML',md:'Markdown · MD',txt:'纯文字 · TXT',zip:'资料集 · Markdown + 原图 ZIP'}
- const demo={kind:'character',name:'沈照临',epigraph:'极夜尽头，仍有一盏灯。',body:'他在北境守着最后一座灯塔。每逢潮水退去，他便沿着礁石，寻找昨晚从海上寄来的信。',fields:['守灯人','27','186 cm'].map((value,i)=>({label:['身份','年龄','身高'][i],value,section:0})),id:'sample'}
  const normalize=v=>Array.isArray(v)?v.join('、'):String(v??'').trim()
  const safe=s=>s.replace(/[\\/:*?"<>|\x00-\x1f#%[\]]/g,'_').slice(0,55).replace(/[. ]+$/,'')||'档案'
  function collect(r,flags,db){
@@ -54,18 +53,19 @@ const Documents=(()=>{
   }
   if(r.kind==='character'){
    if(!r.fields?.length&&flags.info)field('英文名',r.english)
+   const bonds=Bonds.view(r)
    Characters.chapters.forEach((title,i)=>{
     const fs=(r.fields||[]).filter(f=>!f.hidden&&f.section===i&&normalize(f.value)&&
      (i===6?flags.notes:f.key==='人物结局'||f.label==='人物结局'?flags.ending:flags.info)&&
      (f.type!=='link'||flags.links)&&(f.type!=='image'||flags.images))
-    const relations=i===4&&flags.links&&r.relations?.length
+    const relations=i===4&&flags.links&&bonds.length
     if(fs.length||relations)add('h',i===4?'人物关系':title)
     for(const f of fs){
      if(f.type==='image')image(photos.find(p=>p.id===f.value)?.blob,f.label)
      else field(f.label,f.type==='link'?get(f.value):f.value)
     }
     if(relations){
-   for(const rel of r.relations||[]){
+   for(const rel of bonds){
     add('sub',get(rel.target)+'　/　'+(rel.name||'人物关系'))
     ;['描述','我的认知','对方认知','关系变化'].forEach((l,i)=>field(l,rel['v'+i]))
    }
@@ -161,7 +161,7 @@ function open(initial){
  }
  const rows=Archive.active(),db=new Map(rows.map(r=>[r.id,r]))
  const records=rows.filter(r=>kinds.includes(r.kind)).sort((a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind)||(a.order||0)-(b.order||0))
- const chosen=new Set([initial?.id||records[0]?.id||demo.id])
+ const chosen=new Set([initial?.id||records[0]?.id].filter(Boolean))
  Desk.context(2,initial?.worldId||(initial?.kind==='world'?initial.id:''))
  const root=Characters.mount('<div class="book"><div class="proof"></div><div class="settings"></div></div>')
  const preview=root.querySelector('.proof'),controls=root.querySelector('.settings'),bar=panel.querySelector('.mast')
@@ -191,10 +191,10 @@ function open(initial){
  function render(){
   const bulk=['world','all'].includes(mode.value)
   const q=$('findRecord').value.toLowerCase().trim()
-  visible=(records.length?group():[demo]).filter(r=>(!kind.value||r.kind===kind.value)&&[r.name,r.tags].join(' ').toLowerCase().includes(q))
+  visible=group().filter(r=>(!kind.value||r.kind===kind.value)&&[r.name,r.tags].join(' ').toLowerCase().includes(q))
   if(bulk){chosen.clear();group().forEach(r=>chosen.add(r.id))}
   kind.disabled=$('findRecord').disabled=bulk
-  $('records').innerHTML=visible.map(r=>`<label><input type="${mode.value==='single'?'radio':'checkbox'}" name="docPick" value="${r.id}" ${chosen.has(r.id)?'checked':''} ${bulk?'disabled':''}><span>${esc(r.name)}</span><small>${r===demo?'排版示例':esc(Model.kinds[r.kind]+' / '+(db.get(r.worldId)?.name||r.code||'未分配'))}</small></label>`).join('')||'无匹配档案'
+  $('records').innerHTML=visible.map(r=>`<label><input type="${mode.value==='single'?'radio':'checkbox'}" name="docPick" value="${r.id}" ${chosen.has(r.id)?'checked':''} ${bulk?'disabled':''}><span>${esc(r.name)}</span><small>${esc(Model.kinds[r.kind]+' / '+(db.get(r.worldId)?.name||r.code||'未分配'))}</small></label>`).join('')||'无匹配档案'
   $('chooseAll').hidden=$('clearDocs').hidden=mode.value!=='pick'
   update()
  }
@@ -204,7 +204,7 @@ function open(initial){
   $('sheetSize').hidden=!['pdf','docx'].includes(format.value)
   const settings=Object.fromEntries(Object.keys(flags).map(k=>[k,controls.querySelector('[name='+k+']').checked]))
   settings.images&&=hasMedia
-  const selected=records.length?[...chosen].map(id=>db.get(id)).filter(Boolean):chosen.size?[demo]:[]
+  const selected=[...chosen].map(id=>db.get(id)).filter(Boolean)
   $('sequence').hidden=mode.value!=='pick'||selected.length<2
   const order=$('ordered'),top=order.scrollTop
   order.innerHTML=$('sequence').hidden?'':selected.map((r,i)=>`<div draggable="true" data-pos="${i}"><small>⠿ ${pad(i+1)}</small><span>${esc(r.name)}<small>${esc(Model.kinds[r.kind]+' · '+(db.get(r.worldId)?.name||r.code||'未分配'))}</small></span><button data-delta="-1" aria-label="上移${esc(r.name)}" ${i?'':'disabled'}>↑</button><button data-delta="1" aria-label="下移${esc(r.name)}" ${i===selected.length-1?'disabled':''}>↓</button></div>`).join('')
@@ -266,7 +266,7 @@ function open(initial){
   if(mode.value==='single'||mode.value==='pick'){
    if(mode.value==='pick'&&chosen.size)return render()
    const first=group().find(r=>chosen.has(r.id))||group()[0]
-   chosen.clear();if(first||!records.length)chosen.add(first?.id||demo.id)
+   chosen.clear();if(first)chosen.add(first.id)
   }
   render()
  }

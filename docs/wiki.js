@@ -128,26 +128,26 @@ window.Wiki=(()=>{
   }
   function jump(id){
     const r=get(id)
-    if(r)r.kind==='character'?Characters.read(r):read(r)
+    if(r)Desk.follow(id)
   }
   function read(r,returnList,backLabel=''){
     Desk.context(r.kind==='event'?5:3,r.worldId,r)
     const backTo=returnList||list
     if(state.w!==r.worldId||state.trash)state={w:r.worldId}
     const pinned=MapFiles.pages(get(r.worldId)).some(m=>m.atlas.some(a=>a.target===r.id&&a.points.length===1))
-    const inbound=back(r)
+
     const link=(id,label='')=>`<button class="wikiLink" data-jump="${id}">${esc(label||Model.kinds[get(id)?.kind])}　${esc(get(id)?.name||'已删除')} ↗</button>`
     const path=paths(r.worldId).find(([k])=>k===r.categoryId)?.[1]||'未分类'
     const root=start(`<div class="bar actions"><button data-act="back">← ${backLabel||(returnList?Collections.types[r.kind]?.[0]||"设定百科":"世界观百科")}</button>${!pinned||!["location","organization"].includes(r.kind)?"":`<button onclick="Atlas.open('${r.worldId}','${r.id}')">定位到标记</button>`}<button onclick="Documents.open(Catalog.get('${r.id}'))">导出文档</button><button data-act="delete">删除</button><button class="solid" data-act="edit">编辑</button></div>
       <div class="atlas article"><div class="margin"><small>${Model.kinds[r.kind]} / ${r.id.slice(0,8)}</small><p>${esc(path)}</p>
       <strong>${esc(r.status)}</strong><p>${esc(r.tags)}</p><small>${r.updatedAt.slice(0,10)}</small>
       <h3 class="rule">关联档案</h3>${r.kind==='location'?'<button id="addPlaceLinks">＋ 添加关联</button>':''}${(r.links||[]).map(x=>link(x.target,x.label)).join('')||'—'}
-      <h3 class="rule">反向引用　${pad(inbound.length)}</h3>${inbound.map(x=>link(x.id,Connections.labels(x,r.id))).join('')||'—'}</div>
+      ${Chapters.references(r)}</div>
       <div class="paper">${Studio.cover(r)?'<img id="cover" alt="封面">':''}<h2>${esc(r.name)}</h2><small>${esc(r.alias)}</small>
       ${Collections.describe(r)?'<p class="coordinates">'+esc(Collections.describe(r))+'</p>':""}<p class="abstract">${esc(r.summary)}</p>${(r.extra||[]).filter(x=>x.value).map(x=>`<dl><dt>${esc(x.name)}</dt><dd>${esc(x.value)}</dd></dl>`).join('')}
       <div id="prose"></div><div class="gallery" id="album"></div>${r.notes?'<h3 class="rule">创作备注</h3><p>'+esc(r.notes)+'</p>':''}</div></div>`)
     displayImages(r)
-    if(backLabel)panel.querySelector('[data-return]').onclick=backTo
+    if(backLabel)Desk.bindBack(backTo,backLabel)
     if(r.kind==='location')root.querySelector('#addPlaceLinks').onclick=()=>Connections.addForPlace(r,next=>read(next,returnList,backLabel))
     MapFiles.gallery(root,r,()=>read(get(r.id),returnList,backLabel))
     const album=Studio.photos(r)

@@ -2,6 +2,10 @@
 
 **翻涌海味咕噜果** ｜ 个人创作工具 · 交互设计 · Web / Windows
 
+[V1.4.0 · Windows x64 累计更新包 ZIP](https://raw.githubusercontent.com/Lawrence-0327/Chentan/main/updates/1.4.0/Chentan-Windows-1.4.0-patch.zip)
+
+升级前请先导出全部 ZIP 备份，退出应用。解压更新包，把 resources 合并至沉檀录.exe 所在文件夹，替换同名文件，保留原目录。支持 V1.2.0 和 V1.3 系列。新版加入章节大纲、宋体 Word 导入、档案反向引用、动态关系星盘和图片自动归集。
+
 [V1.3.9 · Windows 累计更新包 ZIP](https://raw.githubusercontent.com/Lawrence-0327/Chentan/v1.3.9/updates/1.3.9/Chentan-Windows-1.3.9-patch.zip)
 
 [V1.3.8 · Windows x64 完整安装包和更新说明](https://github.com/Lawrence-0327/Chentan/releases/tag/v1.3.8)

@@ -4,7 +4,7 @@ const Archive=(()=>{
   function index(){
     if(indexed===records)return
     const worlds=new Set(records.filter(r=>r.kind==='world'&&!r.deleted).map(r=>r.id))
-    visible=records.filter(r=>!r.deleted&&(r.kind==='world'||r.kind==='idea'&&r.worldId===null||worlds.has(r.worldId)))
+    visible=records.filter(r=>!r.deleted&&(r.kind==='world'||['idea','asset'].includes(r.kind)&&r.worldId===null||worlds.has(r.worldId)))
     lookup=new Map(visible.map(r=>[r.id,r]))
     indexed=records
   }
@@ -13,19 +13,35 @@ const Archive=(()=>{
   async function init(){ const rows=await Store.init()
     const changes=Model.migrate(rows)
     records=Model.validate(rows)
-    if(changes.length)await Store.commit(changes) }
+    if(changes.length)await Store.commit(changes)
+    await gather()
+  }
+  async function gather(){
+    const additions=await MediaPool.collect(records,records)
+    if(additions.length)await batch(additions)
+  }
   async function save(record){
-    const next={...record,updatedAt:new Date().toISOString()}
-    const all=records.some(r=>r.id===next.id)? records.map(r=>r.id===next.id?next:r):[...records,next]
-    Model.validate(all)
-    await Store.commit([next])
-    records=all
+    await batch([{...record,updatedAt:new Date().toISOString()}])
   }
   async function batch(rows){
+    const before=records
     const next=new Map(records.map(x=>[x.id,x]))
+    const changed=new Map(rows.map(r=>[r.id,r]))
     for(const r of rows)next.set(r.id,r)
+    for(const r of rows)if(r.kind==='asset'&&r.deleted){
+      for(const old of next.values())if(old.assetIds?.includes(r.id)){
+       const copy=MediaPool.detach(old,r)
+       next.set(copy.id,copy);changed.set(copy.id,copy)
+      }
+    }
+    if(rows.some(r=>r.kind!=='asset'&&!r.deleted&&(r.cover||r.emblem||r.photos?.length||r.maps?.length||r.mapImage))){
+      for(const a of await MediaPool.collect([...next.values()],rows)){
+        changed.set(a.id,a);next.set(a.id,a)
+      }
+    }
     const all=Model.validate([...next.values()])
-    await Store.commit(rows)
+    if(records!==before)throw Error('资料已变动，请重新保存。')
+    await Store.commit([...changed.values()])
     records=all
   }
   const mapPages=w=>MapFiles.pages(w)
@@ -36,10 +52,17 @@ const Archive=(()=>{
   }
   function merge(incoming){
     const all=records.slice(), mapping=new Map()
-    for(const r of incoming.filter(x=>x.kind==='idea'&&x.worldId===null)){
+    const loose=incoming.filter(x=>['idea','asset'].includes(x.kind)&&x.worldId===null)
+    for(const r of loose){
+      const local=records.find(x=>x.id===r.id)
+      mapping.set(r.id,local&&(local.updatedAt!==r.updatedAt||local.deleted!==r.deleted)?crypto.randomUUID():r.id)
+    }
+    for(const r of loose){
       const local=records.find(x=>x.id===r.id)
       if(local&&local.updatedAt===r.updatedAt&&local.deleted===r.deleted)continue
-      all.push(local?{...r,id:crypto.randomUUID()}:r)
+      const copy={...r,id:mapping.get(r.id)}
+      if(r.origins)copy.origins=r.origins.map(o=>({...o,id:mapping.get(o.id)||o.id}))
+      all.push(copy)
     }
     // A changed backup is kept as a separate world, including all its children.
     for(const w of incoming.filter(r=>r.kind==='world')){
@@ -92,6 +115,7 @@ const Archive=(()=>{
       await Store.commit(result.slice(records.length))
     }
     records=result
+    await gather()
     return true
   }
   async function duplicate(w){
@@ -123,7 +147,11 @@ const Archive=(()=>{
     const clean=pins=>pins.filter(m=>!removed.has(m.target))
     for(const old of records){
       if(removed.has(old.id))continue
-      const r={...old}
+      let r={...old}
+      for(const a of removed.values())if(a.kind==='asset'){
+        if(r.assetIds?.includes(a.id))r=MediaPool.detach(r,a)
+        if(a.digest&&a.origins?.some(o=>o.id===r.id))r.dismissedMedia=[...new Set([...(r.dismissedMedia||[]),a.digest])]
+      }
       for(const key of ['parentId','categoryId','coverAsset','draftId'])if(removed.has(r[key]))delete r[key]
       for(const key of ['links','relations','atlas','assetIds']){
         const arr=r[key]
@@ -149,7 +177,7 @@ const Archive=(()=>{
           })
         }
       }
-      if(Object.keys(old).some(k=>old[k]!==r[k])){
+      if(r.dismissedMedia!==old.dismissedMedia||Object.keys(old).some(k=>old[k]!==r[k])){
         r.updatedAt=new Date().toISOString()
         changes.push(r);keep.push(r)
       }else keep.push(old)

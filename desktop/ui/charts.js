@@ -16,54 +16,14 @@ const Charts=(()=>{
     archiveShortcuts(root.querySelector('#journalRows'),()=>journal([input.value,k.value,s.value]))
     root.oninput=draw;draw()
   }
-  function relations(w){
+  function relations(w,state){
+    Desk.context(4,w)
     const rows=Desk.all('character',w)
-    const root=mount(`<div class="bar"><h2>人物关系</h2><select aria-label="定位人物">${options([['','全部人物'],...rows.map(x=>[x.id,x.name])],'')}</select>
+    const root=mount(`<div class="bar"><h2>人物关系</h2><button id="starMotion" title="同步切换全站动效"></button><button id="panorama">全景</button><label>焦点 <select aria-label="定位人物">${options([['','全部人物'],...rows.map(x=>[x.id,x.name])],'')}</select></label><label>疏密 <input type=range min=70 max=180 value=100></label>
     <button data-z="-1">−</button><button data-z="0">复位</button><button data-z="1">＋</button><button class="solid" id="bond">编辑关系</button></div>
-    <div class="network"><svg viewBox="0 0 1100 560" id="network"><g></g></svg></div><div id="edgeList"></div>`)
-    const svg=root.querySelector('#network'),g=svg.firstElementChild,pick=root.querySelector('select')
-    const pos=rows.map((r,i)=>{
-      const ring=Math.floor(i/8),a=i*2*Math.PI/Math.min(8,rows.length)+.36+ring*.35
-      return {x:550+(rows.length===1?0:370+ring*135)*Math.cos(a),y:280+(192+ring*120)*Math.sin(a)}
-    })
-    let z=1,dx=0,dy=0,drag
-    const reset=()=>{z=1/(1+.48*Math.floor(Math.max(0,rows.length-1)/8));dx=dy=0;move()}
-    const move=()=>g.setAttribute('transform',`translate(${550+dx} ${280+dy}) scale(${z}) translate(-550 -280)`)
-    function zoom(n){z=Math.max(.04,Math.min(5,z*Math.pow(1.22,n)));move()}
-    function draw(){
-      const edges=[]
-      rows.forEach((r,i)=>rows.forEach((s,j)=>{
-        if(i!==j&&Characters.refs(r,s.id))edges.push({i,j,name:r.relations?.find(x=>x.target===s.id)?.name||'关联'})
-      }))
-      const visible=edges.filter(e=>!pick.value||[rows[e.i].id,rows[e.j].id].includes(pick.value))
-      let out='<g stroke-width=".55" opacity=".4"><ellipse cx="550" cy="280" rx="470" ry="188" transform="rotate(-13 550 280)"/><ellipse cx="550" cy="280" rx="393" ry="230" transform="rotate(18 550 280)"/><path d="M0 280H1100M550 0V560"/></g>'
-      for(const {i,j,name} of visible){
-        const a=pos[i],b=pos[j],x=(a.x+b.x)/2,y=(a.y+b.y)/2+(i<j?-52:52)
-        out+=`<path d="M${a.x} ${a.y}Q${x} ${y} ${b.x} ${b.y}"/><text x="${x}" y="${(y+(a.y+b.y)/2)/2-6}">${esc(name)}</text>`
-      }
-      rows.forEach((r,i)=>{
-        const {x,y}=pos[i],p=Studio.main(r)
-        let src=''
-        if(p){src=URL.createObjectURL(p.blob);urls.push(src)}
-        out+=`<g data-person="${r.id}" transform="translate(${x} ${y})"><circle r="${r.id===pick.value?48:40}" fill="#090909"/><clipPath id="crop${i}"><circle r="33"/></clipPath>${p?`<image href="${src}" clip-path="url(#crop${i})" x="-34" y="-34" width="68" height="68" preserveAspectRatio="xMidYMin slice"/>`:`<circle r="31" stroke-dasharray="1 4"/><text y="6">${esc(r.name.slice(0,1))}</text>`}<text y="65">${esc(r.name)}</text></g>`
-      })
-      g.innerHTML=out
-      root.querySelector('#edgeList').innerHTML=visible.map(({i,j,name})=>`<button class="item" onclick="Desk.visit('${rows[i].id}')">${esc(rows[i].name)}　→　${esc(rows[j].name)}　 /　${esc(name)}</button>`).join('')||'<p>选择人物，打开「编辑关系」建立关联。</p>'
-    }
-    root.querySelector('#bond').onclick=async()=>{
-      const r=get(pick.value)||rows[0]
-      if(!r)return Desk.create('character',w)
-      Editor.open(r,r.worldId);panel.querySelectorAll('#tabs button')[4].click()
-    }
-    if(!rows.length){svg.parentElement.innerHTML=empty('character','尚未记录人物');return}
-    pick.onchange=()=>{draw();const p=pos[rows.indexOf(get(pick.value))];if(!p)return reset();dx=(550-p.x)*z;dy=(280-p.y)*z;move()}
-    root.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>+b.dataset.z?zoom(+b.dataset.z):reset())
-    svg.onwheel=e=>{e.preventDefault();zoom(-Math.sign(e.deltaY))}
-    svg.onpointerdown=e=>{drag=[e.clientX,e.clientY,dx,dy,e.target.closest('[data-person]')?.dataset.person];svg.setPointerCapture(e.pointerId)}
-    svg.onpointermove=e=>{if(drag){const k=1100/svg.clientWidth;dx=drag[2]+(e.clientX-drag[0])*k;dy=drag[3]+(e.clientY-drag[1])*k;move()}}
-    svg.onpointerup=e=>{if(drag?.[4]&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5)Desk.visit(drag[4]);drag=null}
-    svg.onpointercancel=()=>drag=null
-    draw();reset()
+    <div class="orbitHelp">单击高亮　·　双击切换焦点　·　右键或长按查看档案　·　拖动排列</div><div class="network"><svg viewBox="0 0 1100 560" id="network"><g></g></svg></div><div id="edgeList"></div>`)
+    if(!rows.length){root.innerHTML=empty('character','尚未记录人物');return}
+    Bonds.graph(w,root,rows,state)
   }
   function chronology(w){
     const events=Desk.all('event',w).map(Years.read).sort((a,b)=>(a.time?.start??Infinity)-(b.time?.start??Infinity)||a.createdAt.localeCompare(b.createdAt))
@@ -166,36 +126,6 @@ const Charts=(()=>{
   }
   const order=(a,b)=>a.order-b.order
   const storyDoc=c=>c.doc||{type:'doc',content:(c.body||'').split(/\r?\n/).map(text=>({type:'paragraph',content:text?[{type:'text',text}]:[]}))}
-  async function wordDoc(file){
-    if(!/\.docx$/i.test(file.name))throw Error('请在 Word 中另存为 .docx 文件后导入。')
-    if(file.size>64*1024*1024)throw Error('文档超过 64 MB，请拆分章节后导入。')
-    const path='word/document.xml'
-    const xml=ZipTools.unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>f.name===path&&f.originalSize<=16*1024*1024})[path]
-    if(!xml)throw Error('无法读取正文，请检查文档是否加密或过大。')
-    const source=new DOMParser().parseFromString(new TextDecoder().decode(xml),'application/xml')
-    const ns=source.documentElement.namespaceURI
-    if(source.documentElement.localName!=='document'||source.doctype)throw Error('文档格式无效。')
-    const content=[]
-    let count=0
-    for(const p of source.getElementsByTagNameNS(ns,'p')){
-      const line=[]
-      for(const run of p.getElementsByTagNameNS(ns,'r')){
-        const b=run.getElementsByTagNameNS(ns,'b')[0]
-        const bold=b&&!['0','off','false'].includes(b.getAttributeNS(ns,'val'))
-        for(const part of run.children){
-          const k=part.localName
-          if(k==='br'||k==='cr'){line.push({type:'hardBreak'});continue}
-          const text=k==='t'?part.textContent:k==='tab'?'\t':''
-          if(!text)continue
-          count+=text.length
-          line.push({type:'text',text,...(bold?{marks:[{type:'bold'}]}:{})})
-        }
-      }
-      content.push({type:'paragraph',content:line})
-    }
-    if(!count)throw Error('没有找到可导入的正文。')
-    return {type:'doc',content}
-  }
   const wordButton='<button type="button" class="wordImport">导入 Word</button><input hidden type="file" class="wordFile" accept=".docx">'
   function bindWord(root,apply){
     const input=root.querySelector('.wordFile'),button=root.querySelector('.wordImport')
@@ -205,8 +135,8 @@ const Charts=(()=>{
       if(!f)return
       button.disabled=true
       try{
-        const doc=await wordDoc(f)
-        if(root.isConnected)await apply(doc,f.name.slice(0,-5))
+        const {doc,photos}=await Manuscript.word(f)
+        if(root.isConnected)await apply(doc,f.name.slice(0,-5),photos)
       }catch(e){Desk.notify('导入失败。'+(e.code!==undefined?'请检查 Word 文档是否完整。':e.message))}
       finally{button.disabled=false}
     }
@@ -214,51 +144,66 @@ const Charts=(()=>{
   function narrative(w){
     const chapters=Desk.all('chapter',w).sort(order)
     Desk.context(6,w)
-    function branch(id,depth=0){
-      return chapters.filter(c=>(get(c.parentId)?.id||'')===id).map(c=>`<button class="item" style="padding-left:${depth*21}px" onclick="Desk.visit('${c.id}')"><small>${depth?'└ 支线':'主线'}　${pad(c.order)}　/　${esc(get(c.worldId).name)}</small>${esc(c.name)}<small>　${c.body.length} 字</small></button>${branch(c.id,depth+1)}`).join('')
-    }
-    const root=mount(`<div class="story"><div class="portal"><svg viewBox="0 0 500 600" preserveAspectRatio="none" aria-hidden="true">
+    const root=mount(`<div class="story"><div class="portal"><svg viewBox="0 0 500 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
 <rect y="468" width="500" height="132" fill="#090909"/>
 <g stroke="#999" stroke-width=".65">${Array.from({length:19},(_,i)=>'<path d="M'+(250+(i-9)*8)+' 468 L'+(250+(i-9)*88)+' 600"/>').join('')}
 ${[470,476,485,500,524,562,599].map(y=>'<path d="M0 '+y+'h500"/>').join('')}</g>
 <g stroke="#111" fill="none" stroke-width=".7"><path d="M250 168V468M210 318h80"/><circle cx="250" cy="318" r="33" stroke-dasharray="1 3"/><circle cx="250" cy="318" r="21" fill="#090909"/><ellipse cx="250" cy="318" rx="38" ry="9" transform="rotate(-32 250 318)" stroke="#888"/><circle cx="250" cy="382" r="3" fill="#111"/></g></svg></div><div><small>MANUSCRIPT　/　${pad(chapters.length)}</small><h2>故事编纂</h2>
-    <button class="solid" onclick="Desk.create('chapter')">＋ 新建章节</button>　${wordButton}<div class="rule">${branch('')||'<p>从第一章开始，或为已有章节建立支线。</p>'}</div></div></div>`)
-    bindWord(root,async(doc,name)=>{
-      const world=await Desk.pick(w)
-      if(world&&root.isConnected)write(null,world,{doc,name})
-    })
+    <button class="solid" onclick="Desk.create('chapter')">＋ 新建章节</button>　${wordButton}<div class="rule"></div></div></div>`)
+    const create=Chapters.index(root,w,write)
+    bindWord(root,(doc,name,photos)=>create({doc,name,photos}))
   }
   function chapter(c){
-    const root=mount(`<div class="bar"><button onclick="Desk.route(6,'${c.worldId}')">← 故事编纂</button><button onclick="Documents.open(Catalog.get('${c.id}'))">导出文档</button><button id="dropChapter">删除</button><button class="solid" onclick="Charts.write(Catalog.get('${c.id}'),'${c.worldId}')">编辑</button></div>
-      <article class="manuscript"><small>CHAPTER　${pad(c.order)}　/　${esc(get(c.parentId)?.name||'主线')}</small><h2>${esc(c.name)}</h2><div class="storyText"></div></article>`)
-    Wiki.renderWriter(root.querySelector(".storyText"),{...c,doc:storyDoc(c)})
+    const root=mount(`<div class="bar"><button data-chapter-back onclick="Desk.route(6,'${c.worldId}')">← 故事编纂</button><button onclick="Documents.open(Catalog.get('${c.id}'))">导出文档</button><button id="dropChapter">删除</button><button class="solid" onclick="Charts.write(Catalog.get('${c.id}'),'${c.worldId}')">编辑</button></div>
+      <article class="manuscript"><small>CHAPTER　${pad(c.order)}　/　${esc(get(c.parentId)?.name||'主线')}</small><h2>${esc(c.name)}</h2><small class="wordCount"></small><div class="storyText"></div></article>`)
+    const ed=Wiki.renderWriter(root.querySelector(".storyText"),{...c,doc:storyDoc(c)})
+    Manuscript.setup(root,ed,c,false)
+    Chapters.outline(root,ed,c)
     root.querySelector('#dropChapter').onclick=async()=>{if(await Desk.confirmBox('删除章节？子章节将暂时显示为主线。')){await Archive.save({...c,deleted:true});refresh();narrative(c.worldId)}}
   }
   function write(record,w,imported){
     Desk.context(6,w)
-    const c=record||{...Model.create('chapter','',w),...imported}
+    const c=record?structuredClone(record):{...Model.create('chapter','',w),...imported}
+    c.photos??=[]
     const parents=Desk.all('chapter',w).filter(x=>{for(let y=x;y;y=get(y.parentId))if(y.id===c.id)return false;return true})
     const root=mount(`<form class="manuscript"><div class="bar"><h3>${record?'编辑':'新建'}章节</h3><small>CTRL + S</small><button class="solid">保存章节</button></div>
     <input required name="name" aria-label="标题" placeholder="章节标题" value="${esc(c.name)}"><div class="pair"><label>排列序号<input type="number" min="1" name="order" required value="${c.order||parents.length+1}"></label><label>所属分支<select name="parentId">${options([['','主线'],...parents.map(x=>[x.id,'支线 · '+x.name])],c.parentId)}</select></label></div>
-    <div class="bar storyTools"><button type="button" id="boldText" aria-pressed="false" title="Ctrl + B"><b>B</b>　加粗</button>${wordButton}<small>.docx · 追加至文末，保留段落和直接加粗</small></div>
-    <div class="storyText"></div></form>`)
-    const f=root.querySelector('form.manuscript'),btn=f.querySelector('#boldText')
-    const ed=Wiki.renderWriter(f.querySelector('.storyText'),{...c,doc:storyDoc(c)},{editable:true,change:(editor,dirty)=>{
-      if(dirty)Desk.touch()
-      btn.setAttribute('aria-pressed',editor.isActive('bold'))
-    }})
+    <div class="bar storyTools"><small class="wordCount"></small>${wordButton}<small>.docx · 追加至文末</small></div>
+    ${Manuscript.tools}<div class="storyText"></div></form>`)
+    const f=root.querySelector('form.manuscript')
+    const ed=Wiki.renderWriter(f.querySelector('.storyText'),{...c,doc:storyDoc(c)},{editable:true,change:(_,dirty)=>{if(dirty)Desk.touch()}})
     ed.view.dom.setAttribute('aria-label','章节正文')
-    btn.onmousedown=e=>e.preventDefault()
-    btn.onclick=()=>{ed.chain().focus().toggleBold().run();btn.setAttribute('aria-pressed',ed.isActive('bold'))}
-    if(imported)Desk.touch()
-    bindWord(f,(doc,name)=>{
+    Manuscript.setup(root,ed,c,true)
+    Chapters.meta(f,c)
+    Chapters.outline(root,ed,c,save)
+    if(imported?.doc)Desk.touch()
+    bindWord(f,(doc,name,photos)=>{
+      c.photos.push(...photos)
       const end=ed.state.doc.content.size
       ed.chain().focus().insertContentAt({from:ed.isEmpty?0:end,to:end},doc.content).run()
       if(!f.elements.name.value.trim())f.elements.name.value=name
       Desk.touch()
     })
     f.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();f.requestSubmit()}}
-    f.onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(f));try{await Archive.save({...c,...values,doc:ed.getJSON(),body:ed.getText({blockSeparator:"\n"}),order:+values.order});refresh();Desk.visit(c.id)}catch(err){failure(err)}}
+    let saving=false
+    async function save(){
+     if(saving||!f.reportValidity())return false
+     const values=Object.fromEntries(new FormData(f))
+     if(!values.name.trim()){f.elements.name.focus();return false}
+     saving=true
+     try{
+      const entry={...Manuscript.saved(c,ed),...values,order:+values.order}
+      const changed=[entry]
+      if(record&&record.workId!==entry.workId){
+       const move=id=>Desk.all('chapter',w).filter(x=>x.parentId===id).forEach(x=>{changed.push({...x,workId:entry.workId});move(x.id)})
+       move(entry.id)
+       if(changed.length>1&&!await Desk.confirmBox('同时将 '+(changed.length-1)+' 个支线章节移入此作品？'))return false
+      }
+      await Archive.batch(changed.map(x=>({...x,updatedAt:new Date().toISOString()})));refresh();return true
+     }catch(err){failure(err);return false}finally{saving=false}
+    }
+    f.onsubmit=async e=>{e.preventDefault();if(await save())Desk.visit(c.id)}
+
   }
   return {journal,relations,chronology,narrative,chapter,write}
 })()

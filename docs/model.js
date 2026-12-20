@@ -64,7 +64,7 @@ const Model = (() => {
         if(!r.deleted)codes.add(n)
       }
     }
-    for(const r of records) if(r.kind!=='world' && !(r.kind==='idea'&&r.worldId===null) && ids.get(r.worldId)?.kind!=='world') invalid()
+    for(const r of records) if(r.kind!=='world' && !(['idea','asset'].includes(r.kind)&&r.worldId===null) && ids.get(r.worldId)?.kind!=='world') invalid()
     for(const r of records){
       if(r.kind==='world'){
         const uid=id=>typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)

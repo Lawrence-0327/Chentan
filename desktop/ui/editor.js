@@ -44,6 +44,7 @@ const Editor=(()=>{
     r.fields??=base?structure(base.fields):defaults(r)
     const connections=Connections.begin(r)
     r.relations??=[]
+    const saveBonds=Bonds.begin(r)
     r.photos??=[]
     dirty=false
     let tab=0,manage=isTemplate,template=base?.id||''
@@ -93,6 +94,7 @@ const Editor=(()=>{
     }
     function relations(){
       return r.relations.map((x,i)=>`<div class="bond"><div class="bar">${pad(i+1)}　关联人物 ${button('unlink','移除关系',i)}</div>
+        <label>关系方向<select data-rel="${i}" data-key="direction">${options([['',x.direction===undefined?'旧关系 · 方向未确认':'请选择方向'],['single','单向关系 · 我指向对方'],['both','双向关系 · 双方共享']],x.direction||'')}</select></label>
         <select data-rel="${i}" data-key="target">${options(targets(false,x.target),x.target)}</select>
         <label>关系名称<input data-rel="${i}" data-key="name" value="${esc(x.name)}"></label>
         <div class="inputs">${['关系描述','我的认知','对方认知','关系变化'].map((l,j)=>`<label>${l}<textarea data-rel="${i}" data-key="v${j}">${esc(x['v'+j])}</textarea></label>`).join('')}</div></div>`).join('')+
@@ -117,7 +119,7 @@ const Editor=(()=>{
         <div class="addField rule"><h3>新增字段</h3><div class="inputs"><input placeholder="字段名称" id="fieldName">
         <select aria-label="字段类型" id="fieldType">${options(Object.entries(types),'text')}</select></div>
         <input hidden id="choices" placeholder="选项，用逗号分隔">${button('add','＋ 添加字段')}</div>`)
-      if(tab===5)Studio.picker(sheet,r,mark)
+      if(tab===5&&r.assetIds?.length)Studio.picker(sheet,r,mark)
       if(tab===4)connections.mount(sheet.querySelector('#crossLinks'),mark)
     }
     templateSelect();draw()
@@ -131,7 +133,7 @@ const Editor=(()=>{
         f.value=f.type==='multi'?[...sheet.querySelectorAll(`input[data-field="${d.field}"]:checked`)].map(x=>x.value):v
       }else if('label' in d)r.fields[d.label].label=v
       else if('options' in d)r.fields[d.options].options=split(v)
-      else if('rel' in d)r.relations[d.rel][d.key]=v
+      else if('rel' in d){const rel=r.relations[d.rel];rel[d.key]=v;rel.direction??=''}
       else if('photo' in d)r.photos[d.photo][d.key]=v
       else if(el.name==='name'||el.name==='body'||el.name==='epigraph')r[el.name]=v
       else return
@@ -196,7 +198,7 @@ const Editor=(()=>{
           }catch(err){failure(err)}finally{busy=false}
           return
         }
-        case 'relation':r.relations.push({target:targets(false)[0][0],name:''});break
+        case 'relation':r.relations.push({target:targets(false)[0][0],name:'',direction:''});break
         case 'unlink':r.relations.splice(i,1);break
         case 'preview':return preview(r.photos,i)
         case 'primary':r.photos.forEach((p,j)=>p.main=i===j);break
@@ -244,7 +246,7 @@ const Editor=(()=>{
         r.tags=r.fields.find(f=>f.key==='标签')?.value||''
         r.english=r.fields.find(f=>f.key==='英文名')?.value||''
         busy=true;form.inert=true;status.textContent='保存中…'
-        await connections.save(r)
+        await saveBonds(connections)
         dirty=false;refresh(r.worldId)
         if(isTemplate)templates(r.worldId)
         else Characters.read(people.find(x=>x.id===r.id))

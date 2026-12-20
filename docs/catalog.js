@@ -20,6 +20,7 @@ const Catalog=(()=>{
   }
   const back=r=>targets(r).filter(x=>Characters.refs(x,r.id))
   function remap(r,map){
+    if(r.origins)r.origins=r.origins.map(o=>({...o,id:map.get(o.id)||null}))
     if(r.mapAssetId)r.mapAssetId=map.get(r.mapAssetId)||null
     if(r.kind==='world'){
       for(const m of [r,...(r.maps||[]),...(r.mapBin||[]).flatMap(g=>g.items)]){
@@ -62,6 +63,15 @@ const Catalog=(()=>{
         seen.add(c.id)
       }
       return
+    }
+    if(r.kind==='chapter'&&r.doc){
+      const media=new Set((r.photos||[]).map(p=>p.id))
+      if(r.doc.type!=='doc')invalid()
+      visit(r.doc,n=>{
+        if(n.type==='illustration'&&!media.has(n.attrs.id))invalid()
+        for(const mark of n.marks||[])if(mark.type==='link'&&!/^https?:\/\//i.test(mark.attrs.href))invalid()
+      })
+      checkDocument(r.doc)
     }
     if(!isPage(r))return
     Collections.validate(r)

@@ -48,11 +48,11 @@ const Studio=(()=>{
     const box=document.createElement('details')
     box.className='resourcePicker'
     container.append(box)
-    box.innerHTML=`<summary>引用素材库图片</summary><input type="search" placeholder="筛选名称、文件夹、标签"><div class="pickGrid"></div>`
+    box.innerHTML=`<summary>管理旧版素材引用</summary><input type="search" placeholder="筛选名称、文件夹、标签"><div class="pickGrid"></div>`
     const input=box.querySelector('input'),grid=box.querySelector('.pickGrid')
     const cache=new Map()
     function draw(){
-      const list=assets(r.worldId).filter(a=>match(a,input.value))
+      const list=assets(r.worldId).filter(a=>r.assetIds.includes(a.id)&&match(a,input.value))
       grid.innerHTML=list.map(a=>{
         if(!cache.has(a.id))cache.set(a.id,picture(photo(a)))
         const active=r.assetIds?.includes(a.id)
@@ -185,10 +185,9 @@ const Studio=(()=>{
           const kind=form.querySelector('#draftKind').value
           const draft=Model.create(kind,form.querySelector('#draftName').value.trim()||idea.name,worldId)
           Object.assign(draft,{body:[body,url].filter(Boolean).join('\n'),tags:idea.tags,status:'待补充',draft:true})
-          const added=idea.photos.map(p=>({...Model.create('asset',p.caption||'灵感图片',worldId),cover:p.blob,category:'视觉参考',folder:'灵感转入',tags:idea.tags}))
           if(kind==='event')draft.extra=Catalog.fields.event.map(name=>({name,value:'',preset:true}))
-          draft.assetIds=added.map(a=>a.id)
-          await Archive.batch([...added,draft,{...idea,done:true,draftId:draft.id}])
+          draft.photos=idea.photos.map(p=>({...p,gallery:true}))
+          await Archive.batch([draft,{...idea,done:true,draftId:draft.id}])
           refresh(worldId);return go(draft.id)
         }
         await Archive.save(idea);refresh();inbox(scope&&scope===worldId?scope:'')
@@ -202,7 +201,7 @@ const Studio=(()=>{
     const state={trash:false,chosen:new Set()}
     function render(){
       Desk.context(7,w)
-      const rows=Archive.all().filter(a=>(w?a.worldId===w:byId(a.worldId))&&a.kind==='asset'&&a.deleted===state.trash)
+      const rows=Archive.all().filter(a=>(w?a.worldId===w:!a.worldId||byId(a.worldId))&&a.kind==='asset'&&a.deleted===state.trash)
       const folders=[...new Set(rows.map(x=>x.folder).filter(Boolean))].sort()
       const tags=a=>(a.tags||'').split(/[，,、\s]+/).filter(Boolean)
       const allTags=[...new Set(rows.flatMap(tags))]
@@ -218,7 +217,7 @@ const Studio=(()=>{
         <button data-do="layout">自由画廊</button><button data-do="fav">${state.favorite?'★ 仅收藏':'☆ 收藏'}</button></div>
         <datalist id="folders">${values(folders,'')}</datalist>
         <form id="batch" ${state.trash?'hidden':''}>
-        <div class="batchFields"><input list="folders" name="folder" placeholder="文件夹名称" value="${esc(state.folder)}">
+        <input name="uploadName" placeholder="上传名称（选填，多张自动编号）"><div class="batchFields"><input list="folders" name="folder" placeholder="文件夹名称" value="${esc(state.folder)}">
         <select name="category" aria-label="批量分类">${options([['','选择分类'],...types.map(v=>[v,v])],state.category)}</select>
         <input name="tags" placeholder="追加标签" value="${esc(state.tag)}"></div>
         <label class="fileDrop">＋ 选择多张图片，或拖放到这里　·　也可粘贴${fileInput}</label>
@@ -251,15 +250,15 @@ const Studio=(()=>{
         return {...a,category:f.category.value||a.category||'其他图片',folder:f.folder.value.trim()||a.folder||'',tags:[...new Set([...tags(a),...tags({tags:f.tags.value})])].join('，'),updatedAt:new Date().toISOString()}
       }
       const importFiles=files=>safe.run(async()=>{
-        const dest=await Desk.pick(w);if(!dest)return
+        const dest=worlds.length?await Desk.pick(w):null;if(worlds.length&&!dest)return
         if(!files.length||state.trash)return
         const title=status.firstChild
         try{
-          const batch=[]
+          const batch=[],prefix=form.elements.uploadName.value.trim()
           for(const file of files){
             title.textContent='正在检查图片　'+(batch.length+1)+' / '+files.length
             await checkImage(file)
-            batch.push(classify({...Model.create('asset',file.name||'未命名图片',dest),cover:file}))
+            batch.push(classify({...Model.create('asset',prefix?prefix+(files.length>1?" "+(batch.length+1):""):file.name||'未命名图片',dest),cover:file}))
           }
           await Archive.batch(batch);refresh();library(w)
         }finally{title.textContent='＋ 选择多张图片，或拖放到这里　·　也可粘贴'}
@@ -297,7 +296,7 @@ const Studio=(()=>{
           }
           case 'detail':
             if(!state.trash)return assetDetail(a,render)
-            if(await Desk.confirmBox('恢复素材「'+a.name+'」和原有引用？'))safe.run(async()=>{await Archive.save({...a,deleted:false});refresh();render()})
+            if(await Desk.confirmBox('恢复素材「'+a.name+'」？'))safe.run(async()=>{await Archive.save({...a,deleted:false});refresh();render()})
         }
       }
     }
@@ -305,13 +304,13 @@ const Studio=(()=>{
   }
   function assetDetail(a,back){
     Desk.context(7,a.worldId,a)
-    const targets=[byId(a.worldId),...Catalog.all(a.worldId).filter(x=>x.kind==='character'||Catalog.isPage(x))]
+    const targets=[...byId(a.worldId)?[byId(a.worldId)]:[],...Catalog.all(a.worldId).filter(x=>x.kind==='character'||Catalog.isPage(x))]
     const fields={name:'素材名称',folder:'文件夹',tags:'标签',source:'来源',author:'作者',license:'授权信息'}
     const root=mount("")
     root.innerHTML=(`<form id="mediaInfo">
       <div class="bar actions"><button type="button" data-cmd="back">← 素材库</button><label><input type="checkbox" name="favorite" ${a.favorite?'checked':''}>收藏</label><button class="solid">保存素材</button></div>
       <div class="studioSplit"><div><button type="button" class="fullPhoto" data-cmd="preview">${picture(photo(a))}</button><small>点击预览原图　/　${(a.cover.size/1024).toFixed(1)} KB</small>
-      <h3 class="rule">跨档案引用</h3><p>设为封面会同时引用素材。解除后恢复原有图片。</p>
+      ${MediaPool.sources(a)}<h3 class="rule">复制到档案</h3><p>保存后目标档案独立保留图片。已有旧版引用可以解除。</p>
       <div id="assetTargets">${targets.map(t=>`<label>${Model.kinds[t.kind]}　${esc(t.name)}
         <select data-user="${t.id}">${options([['','不引用'],...(t.kind==='world'?[]:[['link','引用图片']]),['cover','设为封面']],t.coverAsset===a.id?'cover':t.assetIds?.includes(a.id)?'link':'')}</select></label>`).join('')}</div></div>
       <div><label>分类<select name="category">${values(types,a.category)}</select></label>
@@ -321,11 +320,12 @@ const Studio=(()=>{
     const form=root.querySelector('form'),safe=guard(root,form)
     form.onclick=async e=>{
       const cmd=e.target.closest('button')?.dataset.cmd
+      if(e.target.dataset.source&&await safe.leave())return Desk.visit(e.target.dataset.source)
       if(cmd==='preview')return preview([photo(a)],0)
       if(cmd==='back'&&await safe.leave())back()
       if(cmd==='delete'){
         const linked=users(a)
-        if(await Desk.confirmBox(`「${a.name}」被 ${linked.length} 条档案引用。${linked.slice(0,5).map(x=>x.name).join('、')}\n地图会保留底图，其他引用图片暂时隐藏，恢复后重新显示。确认删除？`))
+        if(await Desk.confirmBox(`「${a.name}」被 ${linked.length} 条档案引用。${linked.slice(0,5).map(x=>x.name).join('、')}\n其他档案中的图片和地图底图将保留。确认删除？`))
           safe.run(async()=>{await Archive.save({...a,deleted:true});refresh();back()})
       }
     }
@@ -342,7 +342,7 @@ const Studio=(()=>{
           const copy={...t,updatedAt}
           if(t.kind==='world')copy.assetIds=[]
           attach(copy,a.id,!!select.value,select.value==='cover')
-          batch.push(copy)
+          batch.push(select.value?MediaPool.detach(copy,a):copy)
         }
         await Archive.batch(batch);refresh();back()
       })
