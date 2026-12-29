@@ -44,7 +44,7 @@ const Characters=(()=>{
     box.className='decision charTools'
     const group=new Set(list.map(r=>r.id)),order=people.slice().sort(ranked)
     const rows=order.filter(r=>group.has(r.id)),checked=new Set()
-    box.innerHTML=`<small>CHARACTERS　/　INDEX</small><h3>排序与标签</h3>
+    box.innerHTML=`<small>CHARACTERS　/　INDEX</small><h3 class="displayTitleFixed">排序与标签</h3>
      <div class="bar"><button id="allChar">全选</button><select id="tagMode"><option value="add">添加标签</option><option value="remove">移除标签</option><option value="replace">替换标签</option></select></div>
      <input id="tagText" placeholder="勾选角色后输入标签，逗号分隔"><div class="charRows"></div>
      <div class="bar"><button id="abortChar">取消</button><button class="solid" id="saveChar">保存排序与标签</button></div>`
@@ -102,8 +102,12 @@ const Characters=(()=>{
     box.querySelector('.solid').onclick=async()=>{try{await Archive.save({...r,focal:values()});refresh();box.close();read(people.find(x=>x.id===r.id))}catch(e){failure(e)}}
     box.onclose=()=>{URL.revokeObjectURL(src);box.remove()};box.showModal()
   }
+  function captureLibrary(){
+    const saved={...state},top=panel.scrollTop
+    return ()=>{state={...saved};library();Desk.restoreScroll(top)}
+  }
   function library(scope){
-    if(scope!==undefined)state={view:state.view,sort:state.sort,world:scope}
+    if(scope!==undefined&&scope!==state.world)state={view:state.view,sort:state.sort,world:scope}
     Desk.context(2,state.world||'')
     if(!worlds.some(w=>w.id===state.world))state.world=''
     const all=state.trash?Archive.all().filter(r=>r.deleted&&r.kind==='character'&&world(r)):people
@@ -113,15 +117,14 @@ const Characters=(()=>{
       if(!values.includes(state[k]))state[k]=''
       return `<select aria-label="${k}" data-filter="${k}">${options([['',k],...values.map(v=>[v,v])],state[k])}</select>`
     }).join('')
-    const root=mount(`<div class="bar"><h2>${state.trash?'已删除角色':'角色档案'} <small>INDEX / <span id="total"></span></small></h2>
-      <button data-action="trash">${state.trash?'返回角色库':'回收站'}</button>${state.trash?'':'<button data-action="workshop">排序与标签</button>'}<button data-action="templates">角色模板</button>
+    const root=mount(`<div class="bar moduleHeading"><h2><span class="displayTitleFixed">${state.trash?'已删除角色':'角色档案'}</span> <small>INDEX / <span id="total"></span></small></h2>
+      ${state.trash?'<button data-action="trash">← 返回角色库</button>':`<button class="uiIcon" data-action="trash" title="回收站" aria-label="回收站">${UIIcons.svg('trash')}</button>`}${state.trash?'':'<button data-action="workshop">排序与标签</button>'}<button data-action="templates">角色模板</button>
       <button class="solid" data-action="new">＋ 新建角色</button></div>
-      <div class="bar controls"><input id="query" type="search" placeholder="检索姓名、标签、正文…" value="${esc(state.q)}">
-      <select data-filter="world" aria-label="所属世界">${options([['','全部世界'],...worlds.map(w=>[w.id,w.name])],state.world)}</select>
+      <div class="archiveFilterBox"><div class="bar controls"><input id="query" type="search" aria-label="检索角色" placeholder="检索姓名、标签、正文…" value="${esc(state.q)}">
       <select data-filter="sort" aria-label="排序">${options([['updatedAt','最近修改'],['createdAt','最近创建'],['name','姓名排序'],['rank','自定义排序']],state.sort)}</select>
-      <button data-action="fav" aria-pressed="${!!state.fav}">${state.fav?'★':'☆'} 收藏</button>
-      <button data-action="view">${state.view==='grid'?'列表':'卡片'}视图</button></div>
-      <div class="bar filters">${selects}<button data-action="clear">重置</button></div>
+      <button class="uiIcon" data-action="fav" aria-label="仅显示收藏角色" title="${state.fav?'取消收藏筛选':'仅显示收藏角色'}" aria-pressed="${!!state.fav}">${UIIcons.svg('star')}</button>
+      <span class="viewModes" role="group" aria-label="角色库视图"><button class="uiIcon" data-action="view" data-view="grid" title="卡片视图" aria-label="卡片视图" aria-pressed="${state.view==='grid'}">${UIIcons.svg('grid')}</button><button class="uiIcon" data-action="view" data-view="lines" title="列表视图" aria-label="列表视图" aria-pressed="${state.view==='lines'}">${UIIcons.svg('list')}</button></span></div>
+      <div class="bar filters">${selects}<button class="uiIcon" data-action="clear" title="重置筛选" aria-label="重置筛选">${UIIcons.svg('reset')}</button></div></div>
       <div id="shelf" class="${state.view==='grid'?'cards':'lines'}"></div>`)
     function draw(){
       release()
@@ -133,8 +136,8 @@ const Characters=(()=>{
         <button class="entry" data-open="${r.id}"><span class="art">${plate(r)}</span>
         <span class="summary"><small>${esc(world(r).name)}　/　${esc(vals(r,'身份')||vals(r,'人物定位')||'角色')}</small>
         <strong>${esc(r.name)}</strong><span>${esc([vals(r,'阵营'),vals(r,'生存状态'),r.tags].filter(Boolean).join(' · '))}</span></span></button>
-        <button class="star" data-star="${r.id}" aria-label="${state.trash?'恢复':'收藏角色'}">${state.trash?'恢复':r.favorite?'★':'☆'}</button></article>`).join('')||
-        '<p>暂无匹配的角色。</p>'
+        ${state.trash?`<button class="star" data-star="${r.id}">恢复</button>`:`<button class="star uiIcon" data-star="${r.id}" aria-label="收藏角色" title="${r.favorite?'取消收藏角色':'收藏角色'}" aria-pressed="${!!r.favorite}">${UIIcons.svg('star')}</button>`}</article>`).join('')||
+        (list.length?'<p>暂无匹配的角色。请调整筛选条件。</p>':'<div class="vacant"><p>暂无角色</p><button class="solid" data-action="new">＋ 新建角色</button></div>')
     }
     draw()
     if(!state.trash)archiveShortcuts(root.querySelector('#shelf'),()=>library())
@@ -153,7 +156,10 @@ const Characters=(()=>{
         if(d.open||d.star){
           const r=all.find(r=>r.id===(d.open||d.star))
           if(state.trash){if(await Desk.confirmBox('恢复「'+r.name+'」？'))await update({...r,deleted:false},library)}
-          else if(d.open)read(r)
+          else if(d.open){
+            const restore=captureLibrary()
+            read(r);Desk.bindBack(restore,'角色库')
+          }
           else await update({...r,favorite:!r.favorite},library)
           return
         }
@@ -163,8 +169,8 @@ const Characters=(()=>{
           case 'templates':return w?Editor.templates(w):edit(1)
           case 'trash':state.trash=!state.trash;break
           case 'fav':state.fav=!state.fav;break
-          case 'view':localStorage.charView=state.view=state.view==='grid'?'lines':'grid';break
-          case 'clear':state={view:state.view,sort:'updatedAt',trash:state.trash};break
+          case 'view':if(d.view===state.view)return;localStorage.charView=state.view=d.view;break
+          case 'clear':state={view:state.view,sort:'updatedAt',trash:state.trash,world:state.world};break
         }
         library()
       }catch(err){failure(err)}
@@ -191,11 +197,41 @@ const Characters=(()=>{
     draw();box.showModal()
   }
   function refs(r,target){return Catalog.links(r).has(target)||r.relations?.some(x=>x.target===target)||r.fields?.some(f=>f.type==='link'&&f.value===target)}
+  // Derive a character's experiences from the existing same-world event records.
+  // References in either direction (including document references and legacy
+  // typed association fields) collapse into a single event row. No data writes.
+  function chronology(r){
+    const groups=new Map(),eraNames=Years.calendars(r.worldId)
+    for(const event of Catalog.all(r.worldId).filter(x=>x.kind==='event'&&(refs(r,x.id)||refs(x,r.id)))){
+      const o=Years.read(event),name=o.time.calendar.trim(),key=name.toLocaleLowerCase()
+      if(!groups.has(key))groups.set(key,{name:eraNames.find(n=>n.toLocaleLowerCase()===key)||name,events:[]})
+      groups.get(key).events.push(o)
+    }
+    const ordered=[...groups.values()].sort((a,b)=>!a.name?1:!b.name?-1:a.name.localeCompare(b.name,'zh'))
+    const field=(o,k)=>String(o.extra?.find(x=>x.name===k)?.value||'').trim()
+    const number=n=>n==null?'':String(n)
+    function timeLabel(o){
+      const start=field(o,'发生时间'),end=field(o,'结束时间')
+      const first=start||number(o.time.start),last=end||number(o.time.end)
+      const label=[first,last&&last!==first?last:''].filter(Boolean).join(' — ')
+      if(o.time.start==null)return label?'未定时间 · '+label:'未定时间'
+      return (o.time.precision==='约略'&&!/约|左右|前后/.test(label)?'约 ':'')+(label||'未定时间')
+    }
+    const count=ordered.reduce((n,g)=>n+g.events.length,0)
+    const row=o=>{
+      const body=String(o.summary||o.body||(o.doc?Catalog.text(o.doc):'')).replace(/\s+/g,' ').trim(),chars=[...body],preview=chars.slice(0,76).join('')+(chars.length>76?'…':'')
+      return `<li><button type="button" data-history-event="${o.id}" class="experienceEvent" title="查看事件档案 · ${esc(o.name)}"><small class="experienceDate">${esc(timeLabel(o))}</small><span><strong>${esc(o.name)}</strong>${preview?`<span class="experienceSummary">${esc(preview)}</span>`:''}</span><span aria-hidden="true" class="experienceArrow">↗</span></button></li>`
+    }
+    return `<details class="characterChronology" open><summary>关联历史事件 <small>${pad(count)} 个</small></summary>
+      ${count?ordered.map(group=>`<div class="experienceEra"><h4>${esc(group.name||'未指定纪元')}</h4><ol>${group.events.sort((a,b)=>(a.time.start??Infinity)-(b.time.start??Infinity)||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id)).map(row).join('')}</ol></div>`).join(''):'<p class="experienceEmpty">尚未关联历史事件。在历史纪年中关联此角色，或在事件正文引用此角色后，经历将自动显示在这里。</p>'}
+      <button type="button" data-history-timeline class="experienceTimeline">查看本世界历史纪年 ↗</button>
+    </details>`
+  }
   function read(r,returnMap){
     Desk.context(2,r.worldId,r)
     const root=mount("")
     const w=world(r), photos=Studio.photos(r)
-    if(state.trash||state.world&&state.world!==r.worldId)state={view:state.view,sort:state.sort,world:r.worldId}
+    if(state.trash||state.world!==r.worldId)state={view:state.view,sort:state.sort,world:r.worldId}
     const related=Catalog.back(r)
     const link=target=>{
       const obj=Archive.byId(target)
@@ -214,18 +250,19 @@ const Characters=(()=>{
         const v=f.type==='link'?link(f.value):f.type==='image'?photos.map((p,j)=>p.id===f.value?`<button data-photo="${j}">${picture(p)}</button>`:'').join(''):esc([f.value].flat().join('、'))
         return `<div class="${f.type==='long'?'span':''}"><small>${esc(f.label)}</small><p>${v}</p></div>`
       }).join('')
-      return section(i,html+(fields?'<div class="facts">'+fields+'</div>':''))
+      return section(i,html+(fields?'<div class="facts">'+fields+'</div>':'')+(i===3?chronology(r):''))
     }).join('')
     root.innerHTML=(`<div class="bar actions"><button data-action="back">← ${typeof returnMap==='function'?'地图档案':'角色库'}</button>
-      ${main(r)?'<button data-action="focus">主图焦点</button>':''}<button data-action="favorite">${r.favorite?'★ 已收藏':'☆ 收藏'}</button><button data-action="copy">复制</button>
-      <button data-action="delete">删除</button><button class="solid" data-action="edit">编辑</button><button data-action="publish">导出</button></div>
+      ${main(r)?'<button data-action="focus">主图焦点</button>':''}<button class="uiIcon" data-action="copy" title="复制角色" aria-label="复制角色">${UIIcons.svg('copy')}</button>
+      <button data-action="delete">删除</button><button class="uiIcon" data-action="edit" title="编辑角色" aria-label="编辑角色">${UIIcons.svg('edit')}</button><button class="uiIcon" data-action="publish" title="导出角色" aria-label="导出角色">${UIIcons.svg('download')}</button></div>
       <div class="spread"><div class="portrait"><div class="bar"><small>FIG.　${id(1,people.indexOf(r))}</small>＋</div>
       ${photos.length?`<button class="hero" data-photo="${photos.findIndex(p=>p.id===main(r)?.id)}">${plate(r)}</button>`:plate(r)}
-      <div class="bar"><button data-action="world">${esc(w.name)} ↗</button><small>${r.updatedAt.slice(0,10)}</small></div></div>
-      <div class="reading"><small>PERSONAL ARCHIVE　 /　人物志</small><h2>${esc(r.name)}</h2>
+      <div class="bar"><button data-action="world">${esc(w.name)} ↗</button><small>${new Date(r.updatedAt).toLocaleDateString('zh-CN')}</small></div></div>
+      <div class="reading"><small>PERSONAL ARCHIVE　 /　人物志</small><h2 class="displayTitleDynamic">${esc(r.name)}</h2>
       <em>${esc(vals(r,'英文名'))}</em>${r.epigraph?`<blockquote>${esc(r.epigraph)}</blockquote>`:''}<p class="intro">${esc(r.body)}</p>${content||'<p>尚未填写设定。</p>'}</div></div>`)
     root.querySelector('.reading').insertAdjacentHTML('beforeend',Chapters.references(r))
     if(typeof returnMap==='function')Desk.bindBack(returnMap,'返回舆图')
+    else{const restore=captureLibrary();Desk.bindBack(restore,'角色库')}
     const gallery=root.querySelector('.reading .gallery')
     if(gallery){
       const observer=new ResizeObserver(entries=>{
@@ -248,13 +285,27 @@ const Characters=(()=>{
         const target=Archive.byId(d.link)
         return Desk.follow(target.id)
       }
+      if(d.historyEvent||'historyTimeline' in d){
+        const prior=root.previousView,top=panel.scrollTop,expanded=root.querySelector('.characterChronology').open
+        const restore=()=>{
+          const live=Archive.byId(r.id)
+          if(!live)return prior?prior.fn():library(r.worldId)
+          read(live)
+          if(prior)Desk.bindBack(prior.fn,prior.label)
+          const details=panel.querySelector('.characterChronology')
+          if(details)details.open=expanded
+          Desk.restoreScroll(top)
+        }
+        if(d.historyEvent)return Desk.follow(d.historyEvent,restore,r.name)
+        Charts.chronology(r.worldId)
+        return Desk.bindBack(restore,r.name)
+      }
       try{
         switch(d.action){
           case 'back':return typeof returnMap==='function'?returnMap():library()
           case 'world':return detail(0,worlds.indexOf(w))
           case 'publish':return Publication.open(r)
-          case 'edit':return Editor.open(r,w.id)
-          case 'favorite':return await update({...r,favorite:!r.favorite},()=>read(people.find(x=>x.id===r.id)))
+          case 'edit':{const prev=root.previousView;return Editor.open(r,w.id,false,null,null,prev)}
           case 'copy':return await copyRecord(r)
           case 'delete':return await removeRecord(r,()=>library(w.id))
         }
@@ -269,5 +320,5 @@ const Characters=(()=>{
     if(await Desk.confirmBox(`确认删除「${r.name}」？有 ${Catalog.back(r).length} 条记录关联此档案，可在角色库回收站恢复。`,undefined,'移入回收站'))
       await update({...r,deleted:true},done)
   }
-  return {copyRecord,removeRecord,library,read,plate,picture,chapters,options,defaults,types,keywords,preview,refs,mount}
+  return {captureLibrary,copyRecord,removeRecord,library,read,plate,picture,chapters,options,defaults,types,keywords,preview,refs,mount}
 })()

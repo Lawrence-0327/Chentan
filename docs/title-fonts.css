@@ -1,0 +1,5 @@
+/* Fixed module titles use an authorized tiny subset; record names use the complete original glyph set. */
+@font-face {font-family:"Chentan Zhaohua Title B Fixed";src:url("fonts/ZhaohuaTitleB-Fixed.woff?v=150titleAudit") format("woff");font-style:normal;font-weight:400;font-display:swap}
+@font-face {font-family:"Chentan Zhaohua Title B";src:url("fonts/ZhaohuaTitleB.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
+#directory h1.displayTitleFixed,main>aside>h1.displayTitleFixed,#panel .displayTitleFixed,dialog.charTools .displayTitleFixed,#releaseLog .displayTitleFixed{font-family:"Chentan Zhaohua Title B Fixed",var(--song)!important;font-weight:400;font-synthesis:none}
+#panel .displayTitleDynamic{font-family:"Chentan Zhaohua Title B",var(--song)!important;font-weight:400;font-synthesis:none}

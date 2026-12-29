@@ -2,9 +2,24 @@
 
 **翻涌海味咕噜果** ｜ 个人创作工具 · 交互设计 · Web / Windows
 
-[V1.4.0 · Windows x64 累计更新包 ZIP](https://raw.githubusercontent.com/Lawrence-0327/Chentan/main/updates/1.4.0/Chentan-Windows-1.4.0-patch.zip)
+## 最新版本 · V1.5.0
 
-升级前请先导出全部 ZIP 备份，退出应用。解压更新包，把 resources 合并至沉檀录.exe 所在文件夹，替换同名文件，保留原目录。支持 V1.2.0 和 V1.3 系列。新版加入章节大纲、宋体 Word 导入、档案反向引用、动态关系星盘和图片自动归集。
+[网页版体验（GitHub Pages）](https://lawrence-0327.github.io/Chentan/) ｜ [V1.5.0 · Windows x64 累计更新包 ZIP](https://github.com/Lawrence-0327/Chentan/releases/download/v1.5.0/Chentan-Windows-1.5.0-patch.zip) ｜ [更新说明与校验值](https://github.com/Lawrence-0327/Chentan/releases/tag/v1.5.0)
+
+**更新前请先导出完整 ZIP 备份。** 网页版仍使用原网址与原浏览器本地资料库，请在原浏览器、原账户环境打开，不要清理网站数据。Windows 升级：退出沉檀录，解压累计更新包，将其中的 `resources` 合并到原沉檀录.exe 所在文件夹并替换同名文件，保留原目录及本机资料。此包并非独立安装程序；没有安装过桌面端的用户，请先安装旧版完整安装包再升级。已隔离验证 V1.4.0 → V1.5.0 的本地数据迁移和备份恢复；Windows 实机兼容性仍待验证。
+
+### V1.5.0 更新内容
+
+- **创作与关联：** 沉浸码字、章节与大纲独立收起、正文内档案引用，角色档案自动汇总关联历史事件。
+- **历史纪年与人物关系：** 横向时间轴及列表、可复用纪元、日期范围与未知时间、快速关联档案；星盘动效暂停和返回视角独立。
+- **世界舆图：** 主定位与跨地图引用定位、图层控制及地名显示，保留子地图归属。
+- **灵感与素材：** 灵感可转为故事章节，保留原文和图片链接；素材独立复制与解除引用明确分离。
+- **档案出版：** 单世界选集封面显示世界名，统一大标题，三种正文排版；默认不重复列出素材档案，引用图像仍随档案导出。
+- **界面与导航：** 优化内页布局及快捷控件，跨模块返回保留上下文，统一中英文主标题并简化更新记录。
+
+### 历史版本
+
+[V1.4.0 · Windows x64 累计更新包 ZIP](https://raw.githubusercontent.com/Lawrence-0327/Chentan/v1.4.0/updates/1.4.0/Chentan-Windows-1.4.0-patch.zip)
 
 [V1.3.9 · Windows 累计更新包 ZIP](https://raw.githubusercontent.com/Lawrence-0327/Chentan/v1.3.9/updates/1.3.9/Chentan-Windows-1.3.9-patch.zip)
 
@@ -39,7 +54,7 @@
 
 在仓库根目录运行 `python -m http.server 3000 --bind 127.0.0.1 --directory docs`，打开 http://localhost:3000/ 。或用 GitHub Pages 发布 main 分支的 /docs 目录。
 
-首次进入为空白资料库。点击「世界档案」旁的加号创建世界，再添加角色和事件。按 Ctrl+K 搜索。公开演示仅供体验，请用虚构样本，勿导入私人备份。
+首次进入为空白资料库。点击首页「创建第一个世界」，再添加角色与事件。按 Ctrl+K 搜索。公开演示仅供体验，请用虚构样本，勿导入私人备份。
 
 ## 代码结构
 
@@ -50,4 +65,4 @@
 
 ## 署名与素材
 
-项目创作与视觉方向由翻涌海味咕噜果提出，开发过程中使用了 AI 辅助编程与图像生成。[月面纹理来源及许可](docs/credits.txt) · [第三方软件声明](docs/third-party.txt)
+项目创作与视觉方向由翻涌海味咕噜果提出，开发过程中使用了 AI 辅助编程与图像生成。[月面纹理来源及许可](docs/credits.txt) · [第三方软件声明](docs/third-party.txt) · [朝华标题 B](docs/fonts/README-ZhaohuaTitleB.txt) · [朝华打字机](docs/fonts/README-ZhaohuaTypeWriter.txt) · [Underwood Champion](docs/fonts/README-UnderwoodChampion.txt)（仅嵌入应用，不提供独立字体下载）

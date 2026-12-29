@@ -73,7 +73,7 @@ dialog.mediaDialog{width:min(750px,94vw);max-height:90vh}
 #panel .storyText .ProseMirror span[style*="font-family"]{font-family:var(--song)!important}
 #panel .orbitHelp{font-size:12px;color:var(--mut);line-height:2;margin-top:8px}
 #network{display:block;user-select:none;-webkit-touch-callout:none;min-height:340px}
-#network .starField{pointer-events:none;transition:translate .6s ease-out}
+#network .starField{pointer-events:none;transition:translate .6s ease-out!important}
 #network .track{transform:translate(550px,280px);stroke:#aaa;fill:none;stroke-width:.7;opacity:.47}
 #network .dust,#network .orbitEdge circle{fill:white;stroke:none}
 #network .orbitEdge{pointer-events:none;transition:opacity .23s}
@@ -81,10 +81,13 @@ dialog.mediaDialog{width:min(750px,94vw);max-height:90vh}
 #network .reticle{stroke:white;opacity:0;transform:scale(.8);transition:all .3s}
 #network .marked .reticle{opacity:1;transform:scale(1)}
 #network .marked .halo{opacity:1}
-body:not(.still) #network .track{animation:celestial 210s linear infinite}
-body:not(.still) #network .halo{animation:orbital 12s linear infinite}
-body:not(.still) #network .dust{animation:glimmer 9s ease-in-out infinite alternate}
-body.still #network .orbitEdge circle{display:none}
+/* The global .still rule cancels animations with !important.  For the
+   relationship chart keep the same animation identity/timing and pause
+   the play head instead, so resuming does not snap to its first frame. */
+body #network .track{animation:celestial 210s linear infinite!important}
+body #network .halo{animation:orbital var(--halo-duration,12s) linear var(--halo-delay,0s) infinite!important}
+body #network .dust{animation:glimmer 9s ease-in-out infinite alternate!important}
+body #network.graphPaused :is(.track,.halo,.dust){animation-play-state:paused!important}
 @keyframes celestial{to{transform:translate(550px,280px) rotate(360deg)}}
 @keyframes orbital{to{transform:rotate(360deg)}}
 @keyframes glimmer{to{opacity:.35}}
@@ -93,3 +96,53 @@ body.still #network .orbitEdge circle{display:none}
 #panel .orbitMenu button{border-top:1px solid #555;font:15px var(--song)}
 #panel .orbitMenu button:hover{background:#eee;color:#111}
 .orbitMenu::backdrop{background:#0002}
+
+/* Compact independent writing rail toggles and a non-destructive focus mode. */
+#panel .writingIcon{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;position:relative;width:34px;height:34px;min-width:34px;padding:6px;margin:0;border:1px solid transparent;border-radius:3px}
+#panel .writingIcon svg{width:18px;height:18px;pointer-events:none}
+#panel .writingIcon[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#panel .writingIcon:focus-visible{outline:1px solid currentColor;outline-offset:2px}
+#panel .writingIcon:is(:hover,:focus-visible)::after{position:absolute;z-index:12;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;content:attr(data-tip);padding:4px 7px;background:var(--ink);color:var(--bg);font:12px/1.5 sans-serif;pointer-events:none}
+#panel .sideSwitch{gap:6px}
+#panel .sideSwitch [data-writing-focus]{margin-left:auto}
+#panel:has(.writingFocus)>.mast,#panel:has(.writingFocus)>.strip,#panel .writingFocus>.rail{display:none!important}
+#panel section:has(.writingFocus) .sideSwitch{position:sticky;top:0;z-index:5;background:var(--bg);padding:5px 0;margin-bottom:8px;justify-content:flex-end}
+#panel section:has(.writingFocus) .sideSwitch button:not([data-writing-focus]){display:none!important}
+#panel .writingFocus>.manuscript{max-width:1000px}
+#panel .writingFocus form.manuscript .pen{top:45px}
+#panel :is(.pen,#format) tool-strip .stripEdge svg{width:18px;height:18px;pointer-events:none}
+#panel :is(.pen,#format) tool-strip .stripEdge:disabled{opacity:.35;cursor:default}
+#panel :is(.pen,#format) tool-strip .stripEdge:disabled:hover{background:var(--bg);color:var(--ink)}
+#panel :is(.pen,#format) tool-strip .stripEdge:focus-visible{outline:1px solid currentColor;outline-offset:1px}
+
+/* Story index only: the writing and reading editor rail remains unchanged. */
+#panel .story.chapterIndex{grid-template-columns:minmax(0,30fr) minmax(0,70fr);gap:clamp(22px,4vw,64px)}
+#panel .story.chapterIndex>.portal{aspect-ratio:5/6}
+#panel .chapterIndex .chapterFilter{gap:8px}
+#panel .chapterIndex .chapterFilter :is(input,select){flex:1 1 130px}
+#panel .chapterIndex .chapterList>.chapterIndexRow{display:grid;grid-template-columns:clamp(40px,4.5vw,66px) minmax(0,1fr) max-content;align-items:start;column-gap:clamp(9px,1.4vw,24px);padding:13px 0;min-width:0}
+#panel .chapterIndexRow :is(.chapterIndexNo,.chapterIndexWords){margin:2px 0 0;font:12px/1.7 monospace;color:var(--mut);font-variant-numeric:tabular-nums}
+#panel .chapterIndexRow .chapterIndexNo{letter-spacing:.04em;overflow-wrap:anywhere}
+#panel .chapterIndexRow .chapterIndexWords{justify-self:end;text-align:right;white-space:nowrap}
+#panel .chapterIndexRow .chapterIndexInfo{display:block;min-width:0;padding-inline-start:calc(var(--chapter-depth,0)*10px)}
+#panel .chapterIndexRow .chapterIndexName{display:block;line-height:1.45;font-size:clamp(16px,1.5vw,22px);overflow-wrap:anywhere;white-space:normal}
+#panel .chapterIndexRow .chapterIndexMeta{display:block;min-width:0;margin:5px 0 0;font:11px/1.5 sans-serif;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .chapterIndexRow:focus-visible{outline:1px solid var(--ink);outline-offset:-1px}
+@media(max-width:970px){#panel .story.chapterIndex{grid-template-columns:minmax(0,1fr);gap:24px}#panel .story.chapterIndex>.portal{max-width:320px;aspect-ratio:5/6}}
+@media(max-width:600px){#panel .chapterIndex .chapterList>.chapterIndexRow{grid-template-columns:34px minmax(0,1fr) max-content;gap:8px;padding:11px 0}#panel .chapterIndexRow .chapterIndexInfo{padding-inline-start:calc(var(--chapter-depth,0)*5px)}#panel .chapterIndexRow .chapterIndexWords{font-size:11px}}
+
+/* Keep writing rail/focus tooltips inside narrow viewports. Do not clip the
+   underlying horizontal formatting strip or its edge scroll controls. */
+@media(max-width:600px){
+ #panel .sideSwitch .writingIcon:is(:hover,:focus-visible)::after{left:0;transform:none}
+ #panel .sideSwitch [data-writing-focus]:is(:hover,:focus-visible)::after{left:auto;right:0}
+}
+
+/* Inline archives use the same semantic reference treatment as encyclopedia text. */
+.storyText [data-ref]{cursor:pointer;color:inherit;border-bottom:1px solid var(--ink);text-decoration:none}
+.storyText [data-ref]:after{content:" ↗";font-size:11px}
+.storyText [data-ref]:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+.storyText [data-ref].lost{opacity:.65;text-decoration:line-through}
+#panel .chapterRefHint{font:12px/1.5 sans-serif;color:var(--ink);opacity:.8;margin:8px 0}
+#panel .chapterLinks .refRow{flex-wrap:wrap}
+#panel .chapterLinks .refRow [data-open]{flex:1 1 120px;overflow-wrap:anywhere;text-align:left}

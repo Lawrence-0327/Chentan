@@ -1,5 +1,37 @@
 const Atlas=(()=>{
 const kinds={event:'历史事件',location:'地点',character:'人物',organization:'势力'}
+// Names use screen-space bounds, so zooming/panning never changes saved map points.
+// Keep all marker symbols; cull only competing name labels. Selected labels win.
+function atlasNameLayout(items,bounds,zoom,showNames){
+ const gap=zoom<1.3?8:zoom<2.5?5:2,cell=64,bins=new Map(),result=new Map()
+ const inside=(a,b)=>a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom
+ const keys=r=>{
+  const cells=[]
+  for(let x=Math.floor((r.left-gap)/cell);x<=Math.floor((r.right+gap)/cell);x++)
+   for(let y=Math.floor((r.top-gap)/cell);y<=Math.floor((r.bottom+gap)/cell);y++)cells.push(x+','+y)
+  return cells
+ }
+ const occupy=(rect,id)=>{for(const key of keys(rect)){if(!bins.has(key))bins.set(key,[]);bins.get(key).push({rect,id})}}
+ const clash=(rect,id)=>keys(rect).some(key=>(bins.get(key)||[]).some(o=>o.id!==id&&rect.left<o.rect.right+gap&&rect.right>o.rect.left-gap&&rect.top<o.rect.bottom+gap&&rect.bottom>o.rect.top-gap))
+ const visible=items.filter(i=>inside(i.marker,bounds))
+ for(const i of visible)occupy(i.marker,i.id)
+ const order=visible.slice().sort((a,b)=>Number(b.selected)-Number(a.selected)||Number(b.kind==='location')-Number(a.kind==='location')||a.marker.top-b.marker.top||a.marker.left-b.marker.left)
+ const clamp=(x,lo,hi)=>Math.max(lo,Math.min(Math.max(lo,hi),x))
+ for(const item of order){
+  if(!showNames&&!item.selected)continue
+  const {marker:m,width:w,height:h}=item
+  if(!w||!h||(!item.selected&&(w>bounds.right-bounds.left-4||h>bounds.bottom-bounds.top-4)))continue
+  const width=Math.min(w,Math.max(1,bounds.right-bounds.left-4))
+  const x=clamp(m.left+(m.right-m.left)*(item.kind==='organization'?.11:.5)-width/2,bounds.left+2,bounds.right-width-2)
+  const candidate=y=>({left:x,top:y,right:x+width,bottom:y+h})
+  const choices=[candidate(m.bottom+4),candidate(m.top-h-4)].filter(r=>r.top>=bounds.top+2&&r.bottom<=bounds.bottom-2)
+  let rect=choices.find(r=>!clash(r,item.id))
+  if(!rect&&item.selected)rect=choices[0]||candidate(clamp(m.bottom+4,bounds.top+2,bounds.bottom-h-2))
+  if(!rect)continue
+  result.set(item.id,rect);occupy(rect,item.id)
+ }
+ return result
+}
 function imageSource(input,worldId){
  let picked=null
  if(worldId){
@@ -60,12 +92,21 @@ function startMap(w,current){
  }
  box.showModal()
 }
-function open(id,focus,mapKey=null,action,view,previous){
+function open(id,focus,mapKey,action,view,previous){
  let w=worlds.find(v=>v.id===id)||worlds[selected]||worlds[0]
  if(!w)return startMap()
  id=w.id
+ // Legacy position-only records are materialized in memory, only persisted if the user saves a map change.
+ if(w.mapImage&&!w.atlas){
+  const atlas=Catalog.all(id).filter(r=>r.kind==='location'&&Number.isFinite(r.position?.x)&&Number.isFinite(r.position?.y)&&!MapFiles.primaryPin(w,r.id)).map(r=>({id:crypto.randomUUID(),target:r.id,points:[[r.position.x,r.position.y]]}))
+  w={...w,atlas}
+ }
  w=MapFiles.layout(w)
- if(focus&&!mapKey&&!w.atlas?.some(a=>a.target===focus))mapKey=w.maps?.find(m=>m.atlas.some(a=>a.target===focus))?.id||null
+ if(focus&&mapKey===undefined){
+  const primary=MapFiles.primaryPin(w,focus)
+  mapKey=primary?primary.sheet.id:MapFiles.pages(w).find(m=>m.atlas?.some(a=>a.target===focus&&a.points.length===1))?.id
+ }
+ mapKey??=null
  const current=w.maps?.find(m=>m.id===mapKey),sheet=current||w
  if(!sheet.mapImage&&!current&&action!=='create'){
   const first=w.maps.find(m=>m.mapImage&&!m.location&&!m.unassigned)||w.maps.find(m=>m.mapImage)
@@ -108,10 +149,10 @@ function open(id,focus,mapKey=null,action,view,previous){
  host.style.cssText='padding:0;border:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;animation:none'
  const mount=document.createElement('div');host.append(mount);const root=mount.attachShadow({mode:'open'}),q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
  document.body.append(host)
- root.innerHTML=`<link rel="stylesheet" href="atlas.css?v=138"><main>
- <header><button id="home" title="返回首页"><svg width="46" height="36" viewBox="0 0 46 36" fill="none" stroke="currentColor"><circle cx="22" cy="18" r="12"/><ellipse cx="22" cy="18" rx="23" ry="4" transform="rotate(-28 22 18)"/><circle cx="39" cy="8" r="3" fill="currentColor"/></svg>沉檀录</button>
+ root.innerHTML=`<link rel="stylesheet" href="atlas.css?v=150titleAudit"><main>
+ <header><button id="home" title="返回首页"><svg width="46" height="36" viewBox="0 0 46 36" fill="none" stroke="currentColor"><circle cx="22" cy="18" r="12"/><ellipse cx="22" cy="18" rx="23" ry="4" transform="rotate(-28 22 18)"/><circle cx="39" cy="8" r="3" fill="currentColor"/></svg><span class="atlasTitleFixed">沉檀录</span></button>
  <select id="world" aria-label="选择世界">${worlds.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select>
- <strong>世界舆图　<i>/　ATLAS</i></strong><div class="tools"><button id="mapBack">← 返回</button><button id="exit" aria-label="关闭舆图">×</button></div></header>
+ <strong><span class="atlasTitleFixed">世界舆图</span>　<i>/　ATLAS</i></strong><div class="tools"><button id="mapBack">← 返回</button><button id="exit" aria-label="关闭舆图">×</button></div></header>
  <nav><button id="library">☰ 地图目录</button><div id="crumbs"></div><div id="mapOptions"><input hidden id="grayMap" type="checkbox"><button id="mark">＋ 添加标记</button><button id="layers">显示设置</button><button id="currentFile">地图档案</button><button id="manageMap">更多</button><button id="help">ⓘ 说明</button></div></nav><section><div id="tree" hidden></div><div id="board"><div id="frame"><div id="plane"><img draggable="false" id="terrain"><div id="ink"></div></div><div id="grid"></div></div>
  <div id="north">N<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="32" fill="none" stroke="black"/><path d="M50 0L55 45L100 50L55 55L50 100L45 55L0 50L45 45Z" fill="white" stroke="black"/><path d="M50 0V100L45 55L50 50H0L45 45L50 50H100L55 55L50 50Z"/></svg></div>
  <div id="zoom"><button id="plus">＋</button><button id="minus">−</button><button id="reset" title="复位">⌖</button></div>
@@ -121,21 +162,27 @@ function open(id,focus,mapKey=null,action,view,previous){
  const frame=q('#frame'),plane=q('#plane'),box=q('#box'),mode=q('#mode'),cal=q('#cal'),terrain=q('#terrain'),side=q('aside')
 
 
+ let labelFrame=0
  let marks=structuredClone(sheet.atlas||[]),chosen=focus||marks.find(m=>get(m.target))?.target,zoom=1,x=0,y=0,drag,draft,timer,pic,mapURL,step=0,years=[],busy=false
- if(!sheet.atlas)for(const r of list)if(r.kind==='location'&&Number.isFinite(r.position?.x)&&Number.isFinite(r.position?.y))marks.push({id:crypto.randomUUID(),target:r.id,points:[[r.position.x,r.position.y]]})
  function resize(){
  const ratio=terrain.naturalWidth/terrain.naturalHeight||1.5,W=frame.clientWidth,H=frame.clientHeight
  const width=Math.min(W,H*ratio)*zoom,h=width/ratio
  x=Math.max(-width/2,Math.min(width/2,x));y=Math.max(-h/2,Math.min(h/2,y))
  Object.assign(plane.style,{width:width+'px',height:h+'px',left:((W-width)/2+x)+'px',top:((H-h)/2+y)+'px'})
  q('#coords').textContent=Math.round(zoom*100)+'%'
+ scheduleNames()
  }
  const ro=new ResizeObserver(resize);ro.observe(frame)
  terrain.onload=resize;terrain.src=mapURL=URL.createObjectURL(sheet.mapImage)
  const pos=([a,b])=>`left:${a}%;top:${b}%`
- function close(){clearHold();ro.disconnect();host.close();host.remove();for(const u of [pic,mapURL])if(u)URL.revokeObjectURL(u)}
+ function close(){clearHold();cancelAnimationFrame(labelFrame);ro.disconnect();host.close();host.remove();for(const u of [pic,mapURL])if(u)URL.revokeObjectURL(u)}
  function go(r){const back=resume();close();if(Catalog.isPage(r))Wiki.read(r,back,'返回舆图');else if(r.kind==='character')Characters.read(r,back);else Desk.visit(r.id)}
  function modal(body){box.className="";box.removeAttribute("style");box.innerHTML='<button class="close" aria-label="关闭弹窗">×</button>'+body;box.querySelector('.close').onclick=()=>box.close();if(!box.open)box.showModal()}
+ function compactMenu(kind,name,body,x,y,touch){
+  modal('<div class="contextHead"><small>'+esc(kind)+'</small><b title="'+esc(name)+'">'+esc(name)+'</b></div>'+body)
+  box.className='placeMenu'+(touch||innerWidth<=700?' lift':'')
+  if(!box.classList.contains('lift'))ContextMenuUI.place(box,x,y)
+ }
  function error(e){modal('<h2>操作未完成</h2>'+esc(e.message))}
  async function save(next,change={},maps=w.maps||[],pin=null,created=null){
  if(busy)return;busy=true
@@ -165,30 +212,33 @@ function open(id,focus,mapKey=null,action,view,previous){
   return m&&['location','organization'].includes(get(m.target)?.kind)?m:null
  }
  function removePin(m){
-  modal('<h2>删除这个标记？</h2><p>仅移除「'+esc(get(m.target).name)+'」的定位，保留档案和地图归属。</p><button class="solid" id="yes">确认删除标记</button>')
+  const primary=MapFiles.isPrimary(m),r=get(m.target)
+  const refs=primary?MapFiles.pages(w).filter(t=>t.id!==mapKey&&t.atlas?.some(p=>p.target===m.target&&p.points.length===1&&p.role==='reference')):[]
+  if(refs.length){
+   modal('<h2>暂不能移除主定位</h2><p>「'+esc(r.name)+'」在 '+refs.map(t=>'「'+esc(t.name)+'」').join('、')+' 仍有引用定位。请先到这些地图移除引用，再删除主定位。不会自动改动地图归属。</p><button class="solid" id="gotIt">知道了</button>')
+   q('#gotIt').onclick=()=>box.close();return
+  }
+  const label=primary?'主定位':'引用定位'
+  modal('<h2>删除这个'+label+'？</h2><p>'+(primary?'仅移除「'+esc(r.name)+'」的主定位，档案保留。'+(r.kind==='location'&&children(r).length?'该地点所属地图保留为尚未定位。':''):'仅移除当前地图中「'+esc(r.name)+'」的引用定位，主定位、原始档案及子地图归属不受影响。')+'</p><button class="solid" id="yes">确认删除'+label+'</button>')
   q('#yes').onclick=()=>save(marks.filter(a=>a.id!==m.id))
  }
  function placeMenu(m,x,y,touch){
   if(draft||busy||box.open||!host.open)return
   drag=null;clearHold()
-  const r=get(m.target),maps=children(r)
+  const r=get(m.target),primary=MapFiles.isPrimary(m),maps=primary?children(r):[]
   const org=r.kind==='organization'
   const color=org?flagColor(m):maps.length?tint(maps[0]):null
-  const recolor=color?`<button class="entry" id="changeFlag">替换${org?'旗帜':'定位针'}颜色<span style="background:${color};width:14px;height:14px;display:inline-block"></span></button><input type="color" hidden id="flag" value="${color}">`:''
-  const actions=org?'':`<button class="entry" id="enterMaps" ${maps.length?'':'disabled'}>进入地图 <small>${maps.length||'暂无地图'}</small></button><button class="entry" id="newChild">＋ 添加地图</button>`
-  modal(`<small>${org?'阵营':'地点'}　/　${esc(r.name)}</small>${actions}${recolor}<button class="entry" id="deletePin">${org?'删除标志':'删除标记'}</button>`)
-  box.className='placeMenu'
-  if(!touch&&innerWidth>700){
-   box.style.left=Math.max(8,Math.min(x,innerWidth-box.offsetWidth-10))+'px'
-   box.style.top=Math.max(8,Math.min(y,innerHeight-box.offsetHeight-10))+'px'
-  }else box.classList.add('lift')
+  const recolor=color?`<button class="entry contextAction" id="changeFlag">${ContextMenuUI.label(org?'旗帜颜色':'定位针颜色','pin')}<span class="colorSwatch" style="background:${color}"></span></button><input type="color" hidden id="flag" value="${color}">`:''
+  const actions=!primary?`<button class="entry contextAction" id="readOriginal">${ContextMenuUI.label('查看原始档案')}</button>`:org?'':`<button class="entry contextAction" id="enterMaps" ${maps.length?'':'disabled'}>${ContextMenuUI.label('进入地图')}<small>${maps.length||'无'}</small></button><button class="entry contextAction" id="newChild">${ContextMenuUI.label('添加地图')}</button>`
+  compactMenu((org?'阵营':'地点')+' · '+(primary?'主定位':'引用定位'),r.name,`${actions}${recolor}<button class="entry contextAction contextDanger" id="deletePin">${ContextMenuUI.label(primary?'删除主定位':'删除引用定位')}</button>`,x,y,touch)
   q('#deletePin').onclick=()=>removePin(m)
+  if(!primary)q('#readOriginal').onclick=()=>go(r)
   if(color){
    const picker=q('#flag')
    q('#changeFlag').onclick=()=>picker.click()
    picker.onchange=()=>save(marks.map(a=>a.id===m.id?{...a,color:picker.value}:a))
   }
-  if(org)return
+  if(org||!primary)return
   q('#newChild').onclick=()=>createMap(r)
   q('#enterMaps').onclick=()=>{
    modal(`<h2>${esc(r.name)} · 选择地图</h2><div class="mapChoices">${maps.map((t,i)=>`<button class="entry" data-open-map="${t.id}"><small>${pad(i+1)}</small>${esc(t.name)}<small>进入 →</small></button>`).join('')}</div>`)
@@ -244,7 +294,7 @@ function open(id,focus,mapKey=null,action,view,previous){
  if(d.key&&!draft){
   const m=points().find(a=>a.id===d.key)
   if(!m)return
-  const maps=children(get(m.target)),now=performance.now()
+  const maps=MapFiles.isPrimary(m)?children(get(m.target)):[],now=performance.now()
   if(maps.length&&lastTap?.key===d.key&&now-lastTap.time<400){
    lastTap=null
    if(maps.length===1)return navigate(maps[0].id)
@@ -298,7 +348,8 @@ function open(id,focus,mapKey=null,action,view,previous){
  crumbs.lastElementChild.disabled=true
  requestAnimationFrame(()=>crumbs.scrollLeft=crumbs.scrollWidth)
  const filters={location:true,organization:true,names:false}
- const shown=m=>filters[get(m.target)?.kind]
+ const layerEnabled=m=>!!filters[get(m.target)?.kind]
+ const shown=m=>m.id===chosen||layerEnabled(m)
  const flagColor=m=>/^#[a-f0-9]{6}$/i.test(m.color)?m.color:['#d75a44','#327bc1','#33956d','#d69922','#8056a6'][parseInt(m.target.slice(0,6),16)%5]
  function file(key,rename=false){
   if(box.open)box.close()
@@ -314,11 +365,11 @@ function open(id,focus,mapKey=null,action,view,previous){
    if(next.length)open(id,null,ids.has(mapKey)?next[0].id:mapKey)
   })
  }
- function menu(key){
+ function menu(key,x,y,touch){
   if(draft||busy)return
   const m=MapFiles.pages(w).find(t=>t.id===key)
   if(!m)return
-  modal(`<small>地图档案 / ${esc(m.name)}</small>${['进入地图','查看地图档案','重命名','更换底图','更改所属地点','删除地图'].map(label=>`<button class="entry" data-command="${label}">${label}</button>`).join('')}`)
+  compactMenu('地图档案',m.name,['进入地图','查看地图档案','重命名','更换底图','更改所属地点','删除地图'].map(label=>`<button class="entry contextAction${label.startsWith('删除')?' contextDanger':''}" data-command="${label}">${ContextMenuUI.label(label)}</button>`).join(''),x,y,touch)
   all('[data-command]').forEach(b=>b.onclick=()=>{
    const action=b.dataset.command
    if(action==='删除地图')return discard(key)
@@ -327,11 +378,39 @@ function open(id,focus,mapKey=null,action,view,previous){
    const back=key===mapKey?previous:resume();close();open(id,null,key,action,null,back)
   })
  }
- q('#layers').onclick=()=>{
-  modal(`<small>ATLAS　/　LAYERS</small><h2>显示设置</h2><div class="mapChecks">${Object.entries({location:'地点',organization:'阵营',names:'名称'}).map(([key,v])=>`<label><input data-layer="${key}" type="checkbox" ${filters[key]?'checked':''}>${v}</label>`).join('')}<label><input id="grayToggle" type="checkbox" ${gray.checked?'checked':''}>灰度底图</label></div>`)
-  q('#grayToggle').onchange=()=>gray.click()
-  all('[data-layer]').forEach(b=>b.onchange=()=>{filters[b.dataset.layer]=b.checked;render()})
+ const layerButton=q('#layers'),layerPanel=document.createElement('div')
+ layerButton.textContent='图层';layerButton.title='图层显示设置';layerButton.setAttribute('aria-expanded','false');layerButton.setAttribute('aria-controls','atlasLayers')
+ layerPanel.id='atlasLayers';layerPanel.className='layerPopup';layerPanel.hidden=true
+ layerPanel.setAttribute('role','group');layerPanel.setAttribute('aria-label','地图图层')
+ layerPanel.innerHTML='<div class="layerPopupHead"><b>图层显示</b><button type="button" class="layerClose" aria-label="关闭图层设置">×</button></div>'+
+  Object.entries({location:'地点',organization:'阵营',names:'地名',gray:'灰度'}).map(([key,label])=>`<label><span>${label}</span><input type="checkbox" data-display-layer="${key}" aria-label="${label}"></label>`).join('')
+ q('main').append(layerPanel)
+ function placeLayers(){
+  if(layerPanel.hidden)return
+  const b=layerButton.getBoundingClientRect(),p=layerPanel.getBoundingClientRect()
+  layerPanel.style.left=Math.max(6,Math.min(b.right-p.width,innerWidth-p.width-6))+'px'
+  layerPanel.style.top=Math.max(6,Math.min(b.bottom+7,innerHeight-p.height-6))+'px'
  }
+ function hideLayers(focus=false){
+  layerPanel.hidden=true;layerButton.setAttribute('aria-expanded','false')
+  if(focus)layerButton.focus()
+ }
+ layerButton.onclick=()=>{
+  if(!layerPanel.hidden)return hideLayers()
+  layerPanel.querySelectorAll('[data-display-layer]').forEach(input=>input.checked=input.dataset.displayLayer==='gray'?gray.checked:!!filters[input.dataset.displayLayer])
+  layerPanel.hidden=false;layerButton.setAttribute('aria-expanded','true');placeLayers()
+ }
+ layerPanel.querySelector('.layerClose').onclick=()=>hideLayers(true)
+ layerPanel.querySelectorAll('[data-display-layer]').forEach(input=>input.onchange=()=>{
+  const key=input.dataset.displayLayer
+  if(key==='gray'){gray.checked=input.checked;gray.onchange();return}
+  filters[key]=input.checked
+  // Display-only changes retain the selected detail and its scroll position.
+  if(key==='names')scheduleNames();else draw()
+ })
+ root.addEventListener('pointerdown',e=>{if(!layerPanel.hidden&&!layerPanel.contains(e.target)&&!layerButton.contains(e.target))hideLayers()},true)
+ root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!layerPanel.hidden){e.preventDefault();e.stopPropagation();hideLayers(true)}},true)
+
  function tools(){
   modal(`<small>ATLAS　/　${esc(current?.name||MapFiles.name(w))}</small><h2>更多操作</h2>
   <button class="entry" id="fileEdit">编辑地图档案 · 名称与所属地点</button>
@@ -348,7 +427,7 @@ function open(id,focus,mapKey=null,action,view,previous){
   canvas.width=terrain.naturalWidth;canvas.height=terrain.naturalHeight
   ctx.filter=terrain.style.filter||'none';ctx.drawImage(terrain,0,0);ctx.filter='none'
   const size=Math.max(16,canvas.width/30)
-  if(withPins)for(const m of points().filter(shown)){
+  if(withPins)for(const m of points().filter(layerEnabled)){
     const r=get(m.target),a=m.points[0][0]*canvas.width/100,b=m.points[0][1]*canvas.height/100
     const im=new Image(),svg=markerIcon(m).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="176" height="220" ').replace('style="--pin:', 'fill="')
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
@@ -400,7 +479,7 @@ function open(id,focus,mapKey=null,action,view,previous){
  function tint(m){
   if(m.location){
    const parent=m.parent===mapKey?marks:m.parent===null?w.atlas:pages().find(t=>t.id===m.parent)?.atlas
-   const color=parent?.find(a=>a.target===m.location)?.color
+   const color=parent?.find(a=>a.target===m.location&&MapFiles.isPrimary(a))?.color
    if(/^#[a-f0-9]{6}$/i.test(color))return color
   }
   const keys=[...new Set(pages().map(t=>t.location||t.id))]
@@ -413,7 +492,7 @@ function open(id,focus,mapKey=null,action,view,previous){
    const color=flagColor(m)
    return `<svg viewBox="0 0 36 44" aria-hidden="true" style="--flag:${color}"><path d="M4 3V42" stroke="white" stroke-width="5" stroke-linecap="round"/><path d="M4 3L34 7L25 16L33 27L4 23Z" fill="${color}" stroke="white" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 3V42" stroke="#171717" stroke-width="2.5" stroke-linecap="round"/></svg>`
   }
-  const child=owned||children(r)[0]
+  const child=MapFiles.isPrimary(m)?owned||children(r)[0]:null
   return `<svg aria-hidden="true" viewBox="0 0 32 44" style="--pin:${child?tint(child):'#191919'}"><path d="M16 43L4 24A14.5 14.5 0 1 1 28 24Z" stroke="white" stroke-width="1.5"/><circle cx="16" cy="16" r="6.5" fill="white"/></svg>`
  }
  function directory(){
@@ -428,7 +507,7 @@ function open(id,focus,mapKey=null,action,view,previous){
     owners.get(m.location).push(m)
    }
    for(const a of m.id===mapKey?marks:m.atlas||[]){
-    if(a.points.length===1&&get(a.target)?.kind==='location')markers.set(a.target,{pin:a,sheet:m.id})
+    if(MapFiles.isPrimary(a)&&get(a.target)?.kind==='location'&&!markers.has(a.target))markers.set(a.target,{pin:a,sheet:m.id})
    }
   }
   function row(button,children,current=false){
@@ -465,10 +544,10 @@ function open(id,focus,mapKey=null,action,view,previous){
    const g=b.parentNode.nextElementSibling
    g.hidden=!g.hidden;b.textContent=g.hidden?'▸':'▾';b.setAttribute('aria-expanded',String(!g.hidden))
   })
-  function locationMenu(key){
+  function locationMenu(key,x,y,touch){
    if(busy||draft)return
    const place=get(key)
-   modal(`<small>地点　/　${esc(place.name)}</small><button class="entry" id="readPlace">查看地点档案</button><button class="entry" id="linkPlace">＋ 添加关联档案</button>`)
+   compactMenu('地点',place.name,`<button class="entry contextAction" id="readPlace">${ContextMenuUI.label('查看地点档案')}</button><button class="entry contextAction" id="linkPlace">${ContextMenuUI.label('添加关联档案')}</button>`,x,y,touch)
    q('#readPlace').onclick=()=>{
     const restore=resume()
     close()
@@ -478,14 +557,15 @@ function open(id,focus,mapKey=null,action,view,previous){
   }
   pane.querySelectorAll('[data-page],[data-place]').forEach(b=>{
    const key=b.dataset.page||null
-   const context=()=>b.dataset.place?locationMenu(b.dataset.place):menu(key)
+   const context=(x,y,touch=false)=>b.dataset.place?locationMenu(b.dataset.place,x,y,touch):menu(key,x,y,touch)
    let timer,held=false
    const cancel=()=>clearTimeout(timer)
    b.onclick=()=>{if(!held&&!draft)navigate(key)}
-   b.oncontextmenu=e=>{e.preventDefault();cancel();if(!held)context()}
+   b.oncontextmenu=e=>{e.preventDefault();cancel();if(!held)context(e.clientX,e.clientY,e.pointerType==='touch')}
+   b.onkeydown=e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();cancel();const brect=b.getBoundingClientRect();context(brect.left,brect.bottom)}}
    b.onpointerdown=e=>{
     held=false
-    if(e.pointerType==='touch')timer=setTimeout(()=>{held=true;b.addEventListener("touchend",ev=>ev.preventDefault(),{capture:true,once:true,passive:false});context()},520)
+    if(e.pointerType==='touch')timer=setTimeout(()=>{held=true;b.addEventListener("touchend",ev=>ev.preventDefault(),{capture:true,once:true,passive:false});context(e.clientX,e.clientY,true)},520)
    }
    b.onpointerup=b.onpointercancel=b.onpointerleave=cancel
   })
@@ -529,7 +609,7 @@ function open(id,focus,mapKey=null,action,view,previous){
 
  const points=()=>marks.filter(m=>m.points.length===1&&["organization","location"].includes(get(m.target)?.kind))
  const gray=q("#grayMap");gray.checked=localStorage.getItem("atlas.display.grayMap")==="true";gray.onchange=()=>{terrain.style.filter=gray.checked?"grayscale(1)":"none";localStorage.setItem("atlas.display.grayMap",String(gray.checked))};gray.onchange()
- q("#help").onclick=()=>modal("<small>ATLAS　/　GUIDE</small><h2>地图标记说明</h2><p>彩色定位针表示地点有子地图，颜色与目录一致，右键或长按可替换定位针颜色。黑白定位针表示暂无子地图。</p><p>燕尾旗代表阵营，旗杆底端指向标记位置。</p><p>右键或长按地图空白处，选择添加阵营或地点。选择已有档案即在此处标记。新建档案可调整位置后保存。</p><p>单击查看档案，双击地点进入子地图。右键或长按阵营旗帜可替换旗帜颜色或删除标志。删除标记后档案保留。右键或长按地点可进入地图、添加地图或删除标记。在更多 → 编辑地图档案中选择所属地点，地图会显示在地点档案里。删除定位针不影响归属，重新标记后目录会自动更新。</p>")
+ q("#help").onclick=()=>modal("<small>ATLAS　/　GUIDE</small><h2>地图标记说明</h2><p>彩色定位针表示地点有子地图，颜色与目录一致，右键或长按可替换定位针颜色。黑白定位针表示暂无子地图。</p><p>燕尾旗代表阵营，旗杆底端指向标记位置。</p><p>右键或长按地图空白处，选择添加阵营或地点。选择已有档案后可选择主定位或引用定位；主定位唯一并决定地点所属地图，引用定位以「引」徽标显示同一原始档案而不改变归属。新建档案默认建立主定位。删除主定位前请先移除其他地图的引用定位。</p><p>单击查看档案，双击主定位地点进入子地图；引用定位仅查看原始档案。右键或长按阵营旗帜可替换旗帜颜色或删除标志。删除标记后档案保留。右键或长按地点可进入地图、添加地图或删除标记。在更多 → 编辑地图档案中选择所属地点，地图会显示在地点档案里。删除定位针不影响归属，重新标记后目录会自动更新。</p>")
  const pinKind=r=>r.kind==="organization"?"阵营":"地点"
  chosen=points().find(m=>m.target===focus)?.id
  const bar=q('#drawing')
@@ -540,9 +620,37 @@ function open(id,focus,mapKey=null,action,view,previous){
  }
  const hint=document.createElement('div')
  hint.className='pinHint';hint.hidden=true;q('main').append(hint)
+ // Batch measurements once per animation frame; labels remain measurable when culled.
+ function scheduleNames(){
+  if(labelFrame)return
+  labelFrame=requestAnimationFrame(()=>{
+   labelFrame=0
+   if(!host.isConnected||!host.open)return
+   placeLayers()
+   layoutNames()
+  })
+ }
+ function layoutNames(){
+  const bounds=frame.getBoundingClientRect()
+  const entries=all('#ink .spot[data-target]').flatMap(el=>{
+   const name=el.querySelector('.pinName')
+   if(!name)return []
+   const marker=el.getBoundingClientRect(),size=name.getBoundingClientRect()
+   return [{id:el.dataset.target,el,name,marker,width:size.width,height:size.height,selected:el.dataset.target===chosen,kind:el.classList.contains('organization-pin')?'organization':'location'}]
+  })
+  const placed=atlasNameLayout(entries,bounds,zoom,filters.names)
+  for(const entry of entries){
+   const rect=placed.get(entry.id)
+   entry.name.dataset.visible=String(!!rect)
+   if(rect){
+    entry.name.style.left=(rect.left-entry.marker.left+(rect.right-rect.left)/2)+'px'
+    entry.name.style.top=(rect.top-entry.marker.top)+'px'
+   }
+  }
+ }
  function draw(){
  hint.hidden=true
- q('#ink').innerHTML=points().filter(shown).map((m,i)=>`<button class="spot ${get(m.target).kind}-pin ${chosen===m.id?'current':''}" style="${pos(m.points[0])}" data-target="${m.id}" aria-label="${esc(get(m.target).name)}" title="${esc([get(m.target).name,(get(m.target).summary||get(m.target).body||"").slice(0,80)].filter(Boolean).join(" · "))}">${markerIcon(m)}${filters.names?`<b class="pinName">${esc(get(m.target).name)}</b>`:""}</button>`).join('')+(draft?.points.length?`<span class="spot current ${get(draft.target).kind}-pin" style="${pos(draft.points[0])}">${markerIcon(draft)}</span>`:'')
+ q('#ink').innerHTML=points().filter(shown).map((m,i)=>{const r=get(m.target),ref=!MapFiles.isPrimary(m),role=ref?'引用定位':'主定位';return `<button class="spot ${r.kind}-pin ${ref?'reference-pin':''} ${chosen===m.id?'current':''}" style="${pos(m.points[0])}" data-target="${m.id}" data-role="${ref?'reference':'primary'}" aria-label="${esc(r.name+' · '+role)}" title="${esc([r.name,role,(r.summary||r.body||"").slice(0,80)].filter(Boolean).join(" · "))}">${markerIcon(m)}${ref?'<span class="referenceBadge" aria-hidden="true">引</span>':''}<b class="pinName">${esc(r.name)}</b></button>`}).join('')+(draft?.points.length?`<span class="spot current ${get(draft.target).kind}-pin ${draft.role==='reference'?'reference-pin':''}" style="${pos(draft.points[0])}">${markerIcon(draft)}${draft.role==='reference'?'<span class="referenceBadge" aria-hidden="true">引</span>':''}</span>`:'')
  all('.spot[data-target]').forEach(el=>{
   const summary=el.title
   el.removeAttribute('title')
@@ -556,6 +664,7 @@ function open(id,focus,mapKey=null,action,view,previous){
   }
   el.onpointerleave=el.onpointerdown=()=>hint.hidden=true
  })
+ scheduleNames()
  }
  function pick(key,center=false){
  chosen=key;render()
@@ -575,16 +684,17 @@ function open(id,focus,mapKey=null,action,view,previous){
  if(pic)URL.revokeObjectURL(pic)
  side.parentElement.hidden=!m||!!draft
  if(!m){side.innerHTML='';return}
- const r=get(m.target),photo=Studio.cover(r)||Studio.photos(r)[0]?.blob
+ const r=get(m.target),primary=MapFiles.isPrimary(m),primarySheet=MapFiles.primaryPin(w,r.id)?.sheet,photo=Studio.cover(r)||Studio.photos(r)[0]?.blob
  const refs=records.filter(o=>o.id!==r.id&&(Catalog.isPage(o)||o.kind==='character')&&(Characters.refs(r,o.id)||Characters.refs(o,r.id)))
  const url=photo?(pic=URL.createObjectURL(photo)):''
- side.innerHTML=`<div class="pinTools"><button id="backToPins">收起详情 ×</button><details><summary>标记操作 ▾</summary><div class="spread"><button id="move">移动标记</button><button id="remove">移除标记</button></div></details></div><h1>${esc(r.name)}</h1>
- ${url?`<img src="${url}" alt="">`:''}<small>${pinKind(r)}　${esc(r.extra?.find(f=>f.name==='发生时间')?.value||Collections.describe(r))}</small>
+ side.innerHTML=`<div class="pinTools"><button id="backToPins">收起详情 ×</button><details><summary>标记操作 ▾</summary><div class="spread"><button id="move">移动标记</button><button id="remove">移除${primary?'主定位':'引用定位'}</button></div></details></div><h1 class="atlasTitleDynamic">${esc(r.name)}</h1>
+ ${url?`<img src="${url}" alt="">`:''}<small>${pinKind(r)} · ${primary?'主定位':'引用定位'}　${esc(r.extra?.find(f=>f.name==='发生时间')?.value||Collections.describe(r))}</small>
  <p>${esc(r.summary||r.body||(r.doc?Catalog.text(r.doc):'')||'暂无简介')}</p>
- ${r.kind==='location'?`<div id="children">${children(r).map(t=>`<button class="child" data-child="${t.id}">进入${esc(t.name)}　→</button>`).join('')}<button id="addChild">＋ 添加地点地图</button></div>`:''}
+ ${!primary?`<p>引用自原始档案${primarySheet?' · 主定位在「'+esc(primarySheet.name)+'」':' · 主定位暂未设置'}。此引用不会改变地图归属。</p>`:''}
+ ${primary&&r.kind==='location'?`<div id="children">${children(r).map(t=>`<button class="child" data-child="${t.id}">进入${esc(t.name)}　→</button>`).join('')}<button id="addChild">＋ 添加地点地图</button></div>`:''}
  ${r.kind==='location'||refs.length?`<div class="related"><h3><span>关联档案　<small>${String(refs.length).padStart(2,'0')}</small></span>${r.kind==='location'?'<button id="addLinks">＋ 添加关联</button>':''}</h3>${refs.map(o=>`<button class="entry" data-related="${o.id}"><small>${Model.kinds[o.kind]}</small>${esc(o.name)}<span>›</span></button>`).join('')||'<p>尚未关联档案</p>'}</div>`:''}
  <div class="bottom">
- <button class="solid" id="full">查看完整档案</button></div>`
+ <button class="solid" id="full">${primary?'查看完整档案':'查看原始档案'}</button></div>`
  all('[data-related]').forEach(b=>b.onclick=()=>{
   const other=refs.find(o=>o.id===b.dataset.related)
   modal(`<small>${Model.kinds[other.kind]}　/　关联档案</small><h2>${esc(other.name)}</h2><p>${esc(other.summary||other.body||(other.doc?Catalog.text(other.doc):'')||'暂无简介')}</p><button class="solid" id="readLink">查看完整档案</button>`)
@@ -596,30 +706,35 @@ function open(id,focus,mapKey=null,action,view,previous){
  if(r.kind==='location'){
  all('[data-child]').forEach(b=>b.onclick=()=>navigate(b.dataset.child))
  q('#addLinks').onclick=()=>addLinks(r)
- q('#addChild').onclick=()=>createMap(r)
+ if(primary)q('#addChild').onclick=()=>createMap(r)
  }
  q('#move').onclick=()=>begin(r,m.id)
  q('#remove').onclick=()=>removePin(m)
  }
  function cancel(){pending=null;q("#tree").inert=false;draft=null;bar.hidden=true;frame.style.cursor='grab';side.inert=false;render()}
- function blocked(target){
-  if((!current&&target===w.mapInfo?.placeId)||trail.some(m=>m.location===target))return '当前或上级地点'
-  const has=rows=>rows?.some(m=>m.target===target&&m.points.length===1)
-  if(has(marks))return '本图已标记'
-  if(current&&(has(w.atlas)||(!w.atlas&&get(target)?.position?.x!=null)))return '已标记在'+MapFiles.name(w)
-  const other=pages().find(m=>m.id!==mapKey&&has(m.atlas))
-  return other?'已标记在「'+other.name+'」':''
+ function blocked(target,role='primary'){
+  if(marks.some(m=>m.target===target&&m.points.length===1))return '本图已标记'
+  const primary=MapFiles.primaryPin(w,target)
+  if(role==='reference'){
+   if(!primary)return '请先建立主定位'
+   if(MapFiles.pages(w).flatMap(s=>s.id===mapKey?marks:s.atlas||[]).filter(m=>m.target===target&&MapFiles.isPrimary(m)).length>1)return '存在多个旧版主定位，请先保留唯一主定位'
+   return ''
+  }
+  if((!current&&target===w.mapInfo?.placeId)||trail.some(m=>m.location===target))return '当前或上级地点，不能作为主定位'
+  return primary?'主定位已在「'+primary.sheet.name+'」':''
  }
- function begin(r,key){
+ function begin(r,key,role='primary'){
  if(busy)return
- if(!key&&blocked(r.id))return error(new Error(blocked(r.id)))
- box.close();cancel();q("#tree").inert=true;filters[r.kind]=true;draft={...marks.find(a=>a.id===key),target:r.id,id:key||crypto.randomUUID(),points:[]}
+ if(!key&&blocked(r.id,role))return error(new Error(blocked(r.id,role)))
+ const previous=marks.find(a=>a.id===key)
+ box.close();cancel();q("#tree").inert=true;filters[r.kind]=true;draft={...previous,target:r.id,id:key||crypto.randomUUID(),points:[],...(previous?{}:{role})}
  bar.hidden=false;side.parentElement.hidden=true;side.inert=true;frame.style.cursor='crosshair'
- bar.innerHTML='<span id="hint">点击地图选择位置</span><button id="cancel">取消</button><button id="done" disabled>保存</button>'
+ bar.innerHTML='<span id="hint">点击地图选择'+(draft.role==='reference'?'引用':'主')+'定位位置</span><button id="cancel">取消</button><button id="done" disabled>保存</button>'
  q('#cancel').onclick=cancel
  q('#done').onclick=()=>{if(busy||!draft)return
  const m=draft
- if(!marks.some(a=>a.id===m.id)&&blocked(m.target)){cancel();return error(new Error(blocked(m.target)))}
+ const reason=blocked(m.target,m.role==='reference'?'reference':'primary')
+ if(!marks.some(a=>a.id===m.id)&&reason){cancel();return error(new Error(reason))}
  const created=pending;cancel();chosen=m.id;save([...marks.filter(a=>a.id!==m.id),m],{},w.maps||[],m,created)}
  }
  q('#mark').onclick=()=>chooseMarker()
@@ -631,11 +746,22 @@ function open(id,focus,mapKey=null,action,view,previous){
  q("#faction").onclick=()=>selectRecord("organization","阵营");q("#place").onclick=()=>selectRecord("location","地点")
  function filter(){
  const items=list.filter(r=>r.kind===kind&&r.name.toLowerCase().includes(q('#search').value.trim().toLowerCase()))
- q('#entries').innerHTML=items.map(r=>({r,reason:blocked(r.id)})).sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)).map(({r,reason})=>`<button class="entry" data-i="${r.id}" ${reason?'disabled':''}><small>${label}</small>${esc(r.name)}${reason?'<small>'+esc(reason)+'</small>':''}</button>`).join('')||'<p>没有匹配的地点或阵营。</p>'
- all('[data-i]').forEach(b=>b.onclick=()=>{begin(get(b.dataset.i));if(point){setPosition(point);q("#done").click()}})
+ q('#entries').innerHTML=items.map(r=>{const primary=blocked(r.id,'primary'),reference=blocked(r.id,'reference');return {r,reason:primary&&reference?primary:'',note:primary&&!reference?'已有主定位 · 可引用':''}}).sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)).map(({r,reason,note})=>`<button class="entry" data-i="${r.id}" ${reason?'disabled':''}><small>${label}</small>${esc(r.name)}${reason||note?'<small>'+esc(reason||note)+'</small>':''}</button>`).join('')||'<p>没有匹配的地点或阵营。</p>'
+ all('[data-i]').forEach(b=>b.onclick=()=>chooseRole(get(b.dataset.i)))
  }
  q("#createPin").onclick=()=>quick(kind,label,point)
  q('#search').oninput=filter;filter()
+ function chooseRole(r){
+  const mainReason=blocked(r.id,'primary'),refReason=blocked(r.id,'reference')
+  modal(`<small>ATLAS　/　${esc(r.name)}</small><h2>选择定位方式</h2>
+   <p>主定位决定地点的地图层级，每份档案仅一个。引用定位可在其他地图显示同一档案，不改变原有归属与主定位。</p>
+   <button class="entry" id="primaryPin" ${mainReason?'disabled':''}>主定位 <small>${esc(mainReason||'创建唯一主定位')}</small></button>
+   <button class="entry" id="referencePin" ${refReason?'disabled':''}>引用定位 <small>${esc(refReason||'引用已有主定位')}</small></button>
+   <button class="entry" id="backToRecords">← 返回选择档案</button>`)
+  const add=role=>{begin(r,null,role);if(point&&draft){setPosition(point);q("#done").click()}}
+  q('#primaryPin').onclick=()=>add('primary');q('#referencePin').onclick=()=>add('reference')
+  q('#backToRecords').onclick=()=>selectRecord(kind,label)
+ }
  }
  }
  q('#upload').onclick=()=>{

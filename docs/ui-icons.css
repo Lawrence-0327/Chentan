@@ -1,0 +1,21 @@
+
+/* Compact operations, leaving labels on semantic or potentially destructive actions. */
+.uiGlyph{width:18px;height:18px;vertical-align:middle;flex:none;pointer-events:none}
+#panel button.uiIcon,button.uiIcon{box-sizing:border-box;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;position:relative;border-radius:3px;font-size:13px;line-height:1}
+#panel button.uiIcon[aria-pressed=true],button.uiIcon[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.uiIcon[aria-pressed=true] .uiGlyph:has(path[d^="m12 2"]){fill:currentColor}
+button.uiIcon:focus-visible{outline:1px solid currentColor;outline-offset:3px}
+button.uiIcon:is(:hover,:focus-visible)[title]::after{content:attr(title);position:absolute;top:100%;left:50%;transform:translateX(-50%);font:12px/1.4 "Noto Sans CJK SC",sans-serif;white-space:nowrap;padding:4px 8px;background:var(--ink);color:var(--bg);border:1px solid var(--line);z-index:130;pointer-events:none;margin-top:4px}
+.viewToggle button{display:inline-flex;gap:5px;align-items:center}
+.chronoEpoch>div:last-child{display:flex;align-items:center;gap:8px}
+#panel[data-page="2"]:has(#shelf) .strip{height:clamp(122px,16vh,172px);margin-bottom:12px}
+#panel[data-page="3"]:not([data-edit]):not(:has(.article)) .strip{height:102px;margin-bottom:12px}
+#panel[data-page="7"]:has(#assetGrid) .strip{height:clamp(82px,11vh,122px);margin-bottom:12px}
+@media(max-width:650px){#panel[data-page="2"]:has(#shelf) .strip{height:105px}#panel[data-page="3"]:not([data-edit]):not(:has(.article)) .strip{height:75px}}
+
+#assetUpload{border:1px solid var(--line);padding:10px 12px;margin:12px 0}
+#assetUpload summary{cursor:pointer;font-size:14px}
+#assetUpload #batch{margin:12px 0 0}
+.wiki #matches.compactResults .result{padding:10px 0}
+.wiki #matches.compactResults .result strong{font-size:18px;margin:3px 0}
+.wiki #matches.compactResults .result div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}

@@ -1,0 +1,162 @@
+/* Shared archive layout: compact operations, one visual header per module.
+   This stylesheet does not change the opening observatory or world artwork. */
+#panel:is([data-page="2"]:has(#shelf),[data-page="3"]:has(.atlas:not(.article)),[data-page="4"]:not([data-edit]),[data-page="5"]:has(.chronoPreview),[data-page="6"]:has(.story),[data-page="7"]:has(#assetGrid),[data-page="8"]:has(#capture)):not(:has(.writingFocus)) .strip{
+  display:flex;
+  height:92px;
+  min-height:92px;
+  margin:0 0 18px;
+}
+#panel:is([data-page="2"]:has(#shelf),[data-page="3"]:has(.atlas:not(.article)),[data-page="4"]:not([data-edit]),[data-page="5"]:has(.chronoPreview),[data-page="6"]:has(.story),[data-page="7"]:has(#assetGrid),[data-page="8"]:has(#capture)):not(:has(.writingFocus)) .strip b{font-size:42px}
+#panel:is([data-page="2"]:has(#shelf),[data-page="3"]:has(.atlas:not(.article)),[data-page="4"]:not([data-edit]),[data-page="5"]:has(.chronoPreview),[data-page="6"]:has(.story),[data-page="7"]:has(#assetGrid),[data-page="8"]:has(#capture)) .strip::after{display:none}
+#panel[data-page="8"]:has(#capture) .inkStudy{display:none}
+
+/* Shared search/filter shell on character lists and both encyclopedia scopes. */
+#panel:has(#shelf) .moduleHeading,
+#panel[data-page="3"]:has(.atlas:not(.article)) section>.bar:first-child{
+  gap:8px 16px;
+  margin:0 0 16px;
+}
+#panel:has(#shelf) .moduleHeading h2,
+#panel[data-page="3"]:has(.atlas:not(.article)) section>.bar:first-child h2{
+  margin:0 auto 0 0;
+}
+#panel.folio #shelf article>.star.uiIcon{position:absolute;top:8px;right:7px}
+#panel[data-page="1"] .strip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panel:has(#shelf) .archiveFilterBox{
+  padding:0 0 10px;
+  margin:0;
+}
+#panel:has(#shelf) .archiveFilterBox .bar,
+#panel[data-page="3"]:has(.atlas:not(.article)) .results>.controls{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 12px;
+  margin:0;
+  padding:4px 0;
+  border:0;
+  min-height:42px;
+}
+#panel:has(#shelf) .archiveFilterBox .bar :is(input,select),
+#panel[data-page="3"]:has(.atlas:not(.article)) .results>.controls :is(input,select){
+  height:36px;
+  margin:0;
+  padding:6px 8px;
+  min-width:0;
+  max-width:none;
+  font-size:13px;
+  border:1px solid var(--line);
+}
+#panel:has(#shelf) .archiveFilterBox .controls input,
+#panel[data-page="3"]:has(.atlas:not(.article)) .results>.controls input{
+  flex:1 1 180px;
+  min-width:140px;
+}
+#panel:has(#shelf) .archiveFilterBox .controls select,
+#panel[data-page="3"]:has(.atlas:not(.article)) .results>.controls select{
+  flex:0 1 auto;
+  width:auto;
+}
+#panel:has(#shelf) .archiveFilterBox .filters select{
+  flex:1 1 116px;
+  width:0;
+}
+#panel:has(#shelf) .archiveFilterBox .viewModes,
+#panel:has(#shelf) .archiveFilterBox .uiIcon,
+#panel[data-page="3"]:has(.atlas:not(.article)) .results>.controls .uiIcon{
+  flex:none;
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) section>.atlas{
+  margin-top:0;
+  padding-left:0;
+  border-left:0;
+  gap:clamp(20px,3.5vw,54px);
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) .tree{
+  border:0;
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) .tree>h3{
+  margin:10px 0;
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) .results>.controls{
+  padding-bottom:12px;
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) .result::before{
+  content:none;
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) .atlas .result div{
+  margin-left:0;
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) .atlas .result{
+  padding:15px 0;
+}
+#panel[data-page="3"]:has(.atlas:not(.article)) .atlas .result strong{
+  margin:5px 0;
+}
+
+/* Empty records should communicate the empty state, not repeat banner motifs. */
+#panel:is([data-page="2"],[data-page="3"],[data-page="4"],[data-page="5"],[data-page="6"],[data-page="7"],[data-page="8"]) :is(.vacant,.emptyHint){
+  background:none;
+  min-height:0;
+  margin:12px 0;
+  padding:28px 0;
+  border:0;
+}
+#panel:is([data-page="2"],[data-page="3"],[data-page="4"],[data-page="5"],[data-page="6"],[data-page="7"],[data-page="8"]) .vacant>small:first-child{
+  display:none;
+}
+#panel:is([data-page="2"],[data-page="3"],[data-page="4"],[data-page="5"],[data-page="6"],[data-page="7"],[data-page="8"]) .vacant p{max-width:none}
+#panel #shelf>.vacant,#panel #assetGrid>.emptyHint{grid-column:1/-1}
+#panel #assetGrid.free>.emptyHint,#panel #notesList.scatter>.emptyHint{column-span:all}
+#panel .chronoEmpty{min-height:150px;padding:24px 20px}
+#panel[data-page="6"]:has(.story) .story{margin-top:8px}
+
+@media(max-width:760px){
+  #panel:is([data-page="2"]:has(#shelf),[data-page="3"]:has(.atlas:not(.article)),[data-page="4"]:not([data-edit]),[data-page="5"]:has(.chronoPreview),[data-page="6"]:has(.story),[data-page="7"]:has(#assetGrid),[data-page="8"]:has(#capture)) .strip{
+    height:72px;min-height:72px;margin-bottom:12px;
+  }
+  #panel:is([data-page="2"]:has(#shelf),[data-page="3"]:has(.atlas:not(.article)),[data-page="4"]:not([data-edit]),[data-page="5"]:has(.chronoPreview),[data-page="6"]:has(.story),[data-page="7"]:has(#assetGrid),[data-page="8"]:has(#capture)) .strip b{font-size:32px}
+  #panel[data-page="3"]:has(.atlas:not(.article)) section>.atlas{gap:12px}
+  #panel:has(#shelf) .archiveFilterBox .controls input,
+  #panel[data-page="3"]:has(.atlas:not(.article)) .results>.controls input{flex-basis:100%}
+}
+
+/* World art view only: clear navigation grouping and consistent baselines. */
+header nav.artNav{gap:clamp(10px,2vw,28px);max-width:62vw;height:100%;justify-content:center;white-space:nowrap}
+header nav.artNav :is(.artNavGroup,.artNavJump){display:flex;align-items:center;gap:clamp(8px,1.4vw,20px);height:34px;min-width:0}
+header nav.artNav .artNavJump{border-left:1px solid var(--line);padding-inline-start:clamp(10px,1.6vw,22px)}
+header nav.artNav button{display:flex;align-items:center;justify-content:center;height:34px;min-height:34px;padding:0;line-height:1.3;letter-spacing:1px;white-space:nowrap;border:none}
+header nav.artNav .artBack{color:var(--ink);border-bottom:1px solid var(--ink)}
+header nav.artNav .artNavGroup .navAtlas{border-bottom:1px solid var(--ink)}
+header nav.artNav .artNavIcon{width:34px;min-width:34px;border:1px solid var(--line);border-radius:2px;color:var(--ink)}
+header nav.artNav .artNavIcon svg{width:17px;height:17px;pointer-events:none}
+header nav.artNav #jumpIndex{height:34px;width:96px;margin:0;padding:0 17px 0 0;line-height:1.3;letter-spacing:0;font-size:13px}
+@media(max-width:970px){header nav.artNav{height:47px;max-width:100%;width:100%;gap:clamp(8px,2vw,20px)}}
+@media(max-width:445px){header nav.artNav{gap:9px;font-size:12px}header nav.artNav :is(.artNavGroup,.artNavJump){gap:8px}header nav.artNav .artNavJump{padding-inline-start:8px}header nav.artNav #jumpIndex{width:94px;font-size:12px}header nav.artNav button{letter-spacing:0}header nav.artNav .artNavIcon{width:30px;min-width:30px}}
+@media(max-width:360px){header nav.artNav{gap:5px}header nav.artNav :is(.artNavGroup,.artNavJump){gap:5px}header nav.artNav .artNavJump{padding-inline-start:5px}}
+/* On narrow displays the publication entry must stay above the first menu row. */
+@media(max-width:970px){body.landing #publishOrbit{top:140px}}
+@media(max-width:600px){body.landing #publishOrbit{top:106px}}
+/* Utility icons group on one compact second line; desktop remains unchanged. */
+#panel .mastUtilities{display:contents}
+@media(max-width:600px){
+  #panel .mast,#panel:not(.folio) .mast{display:grid;grid-template-columns:34px minmax(48px,auto) minmax(0,1fr) minmax(0,1fr);gap:4px 8px;align-items:center}
+  #panel .mast select,#panel:not(.folio) .mast select{width:100%;max-width:none;min-width:0;font-size:12px}
+  #panel .mast [data-return]{font-size:12px;padding:0}
+  #panel .mastUtilities{display:flex;grid-column:1/-1;justify-content:flex-end;align-items:center;gap:6px}
+  #panel .mastUtilities button{display:grid;place-items:center;width:34px;height:34px;padding:0;margin:0;border-radius:3px}
+  #panel .mastUtilities [data-quick],#panel .mastUtilities button:last-child{font:21px/1 Georgia,serif;margin-left:0}
+}
+
+/* Keep orbit controls on the same baseline as the other module actions. */
+#panel .relationToolbar{gap:8px 14px;align-items:center}
+#panel .relationToolbar h2{margin:0 auto 0 0}
+#panel .relationToolbar .orbitMotionGroup,#panel .relationToolbar .orbitZoomGroup{display:inline-flex;gap:4px;align-items:center;flex:none}
+#panel .relationToolbar .orbitCompactControl{display:flex;align-items:center;gap:7px;margin:0;white-space:nowrap;height:36px;font-size:13px}
+#panel .relationToolbar .orbitCompactControl select{height:34px;width:110px;max-width:30vw;min-width:0;margin:0;padding:0 8px}
+#panel .relationToolbar .orbitCompactControl input[type=range]{width:clamp(70px,8vw,112px);height:20px;margin:0}
+#panel .relationToolbar .orbitZoomGroup button{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;font-size:17px}
+@media(max-width:680px){#panel .relationToolbar h2{flex-basis:100%;margin-bottom:3px}#panel .relationToolbar{gap:5px 9px}#panel .relationToolbar .orbitCompactControl{font-size:12px;gap:4px}#panel .relationToolbar .orbitCompactControl select{width:100px}#panel .relationToolbar .orbitZoomGroup button{width:30px;min-width:30px;height:30px}}
+
+/* Mobile subtitle crosses the bright globe: keyline preserves the original artwork. */
+@media(max-width:600px){body.landing #directory .en{color:var(--ink);text-shadow:-1px 0 var(--bg),1px 0 var(--bg),0 -1px var(--bg),0 1px var(--bg),0 0 5px var(--bg)}}

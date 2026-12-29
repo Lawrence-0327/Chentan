@@ -231,13 +231,20 @@ dialog.atlasAssets{width:min(700px,94vw);overflow:auto}
 @media(max-width:600px){.reading .gallery{grid-template-columns:1fr}}
 
 .archiveShortcuts :is([data-open],[data-record],[data-atlas],.registerRow,article){-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
-dialog.recordMenu[open]{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(244px,95vw);height:auto;min-height:0;max-height:calc(100dvh - 16px);padding:21px 19px 8px;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid currentColor;text-align:left;animation:none}
-.recordMenu::backdrop{background:#0002}
-.recordMenu small{font:11px monospace;letter-spacing:.06em;opacity:.74}
-.recordMenu strong{display:block;font:19px/1.5 var(--song);margin:8px 0 16px;overflow-wrap:anywhere}
-.recordMenu button{display:block;width:100%;text-align:left;padding:12px 6px;font-size:14px;border-top:1px solid var(--line);color:inherit}
-.recordMenu button:is(:hover,:focus-visible){background:var(--ink);color:var(--bg);opacity:1}
-dialog.recordMenu.sheet[open]{inset:auto 0 0;margin:auto;width:min(100%,480px);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+/* Compact, pointer-anchored menus. Keep large touch targets only on touch sheets. */
+dialog.recordMenu[open],#panel dialog.orbitMenu[open]{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(190px,calc(100vw - 12px));min-width:0;height:auto;min-height:0;max-height:calc(100dvh - 12px);padding:6px;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--ink);box-shadow:0 5px 16px #0002;text-align:left;animation:none}
+.recordMenu::backdrop,.orbitMenu::backdrop{background:#0002}
+.recordMenu .contextHead,#panel .orbitMenu .contextHead{padding:5px 6px 7px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.recordMenu .contextHead small,#panel .orbitMenu .contextHead small{display:block;width:auto;padding:0;font:10px/1.25 monospace;letter-spacing:.04em;opacity:.75;color:inherit}
+.recordMenu .contextHead strong,#panel .orbitMenu .contextHead strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 13px/1.35 var(--song);margin:3px 0 0}
+.recordMenu .contextAction,#panel .orbitMenu .contextAction{display:flex;align-items:center;gap:8px;min-height:32px;width:100%;margin:0;padding:5px 7px;text-align:left;font:13px/1.3 inherit;font-family:inherit;font-size:13px;line-height:1.3;border:0;color:inherit;background:transparent;white-space:normal}
+.recordMenu .contextAction span,#panel .orbitMenu .contextAction span{flex:1}
+.contextGlyph{width:17px;height:17px;flex:none;pointer-events:none}
+.recordMenu .contextAction.contextDanger,#panel .orbitMenu .contextAction.contextDanger{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;min-height:35px}
+.recordMenu .contextAction:is(:hover,:focus-visible),#panel .orbitMenu .contextAction:is(:hover,:focus-visible){background:var(--ink);color:var(--bg);opacity:1}
+.recordMenu .contextAction:focus-visible,#panel .orbitMenu .contextAction:focus-visible{outline:1px solid currentColor;outline-offset:-3px}
+dialog.recordMenu.sheet[open],#panel dialog.orbitMenu.sheet[open]{inset:auto 0 0;margin:auto;width:min(100%,480px);padding:9px 12px max(12px,env(safe-area-inset-bottom))}
+.recordMenu.sheet .contextAction,#panel .orbitMenu.sheet .contextAction{min-height:44px;font-size:14px}
 #mapPlate{display:block;width:100%;max-height:56vh;object-fit:contain;margin:25px 0}
 .mapArticle{flex-wrap:wrap}
 #panel .placeGallery{width:100%;padding:0;margin:24px 0}

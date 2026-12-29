@@ -9,7 +9,7 @@ const Collections=(()=>{
     return '<div class="moduleLinks">'+Object.entries(types).map(([k,[name]],i)=>`<button type="button" onclick="Collections.open('${w.id}','${k}')"><small>0${i+4}</small>${name}<small>${pad(Catalog.all(w.id).filter(r=>r.kind===k).length)}　↗</small></button>`).join('')+'</div>'
   }
   function describe(r){
-    const p=r.position,t=r.time
+    const p=r.position,t=r.kind==='event'?Years.read(r).time:r.time
     if(p)return [p.map,p.x==null?'':`X ${p.x}%　Y ${p.y}%`].filter(Boolean).join('　')
     if(t)return [t.calendar,t.precision,t.start!=null?'序位 '+t.start+(t.end!=null?' — '+t.end:''):''].filter(Boolean).join('　')
     return ''
@@ -28,12 +28,12 @@ const Collections=(()=>{
         if(!values.includes(state[k]))state[k]=''
         return Characters.options([['',label],...values.map(x=>[x,x])],state[k])
       }
-      const group=r=>kind==='event'?r.time?.calendar:kind==='location'?r.position?.map:value(r,scope)
+      const group=r=>kind==='event'?Years.read(r).time.calendar:kind==='location'?r.position?.map:value(r,scope)
       if(!members.some(t=>t.id===state.person))state.person=''
       const root=Wiki.start(`<div class="bar"><button data-b="world">← ${esc(Catalog.get(w).name)}</button>
-        <button onclick="Atlas.open('${w}')">世界舆图</button><button data-b="trash">${state.trash?'返回档案':'回收站'}</button>
+        <button title="世界舆图" onclick="Atlas.open('${w}')">世界舆图</button>${state.trash?'<button data-b="trash">← 返回档案</button>':`<button class="uiIcon" data-b="trash" title="回收站" aria-label="回收站">${UIIcons.svg('trash')}</button>`}
         <button class="solid" data-b="create">＋ 新建${Model.kinds[kind]}</button></div>
-        <div class="collectionTitle"><h2>${title}</h2><small>${en}　/　<span id="total"></span></small></div>
+        <div class="collectionTitle"><h2 class="displayTitleFixed">${title}</h2><small>${en}　/　<span id="total"></span></small></div>
         <div class="collectionFilters"><input type="search" aria-label="检索档案" placeholder="搜索名称、标签或正文…" value="${esc(state.q)}">
         <select data-k="type" aria-label="类型">${choices(type,rows.map(r=>value(r,type)),'type')}</select>
         <select data-k="group" aria-label="分组">${choices(kind==='event'?'全部纪年':kind==='location'?'全部地图':scope,rows.map(group),'group')}</select>
@@ -91,16 +91,24 @@ const Collections=(()=>{
       <div class="metaRow"><label>地图标识<input name="map" placeholder="如：北境全图" value="${esc(r.position?.map)}"></label>
       ${['x','y'].map(k=>`<label>${k.toUpperCase()}（0–100）<input name="${k}" type="number" min="0" max="100" step="any" value="${esc(r.position?.[k])}"></label>`).join('')}</div>`
     if(r.kind==='event')return `<h3>时间轴定位</h3><p>上方发生与结束时间可自由填写。用可选的数字序位排列先后，支持负数、小数和区间。</p>
-      <div class="pair"><label>纪年体系<input name="calendar" placeholder="如：雾纪" value="${esc(r.time?.calendar)}"></label>
+      <div class="pair">${Years.calendarControl(r.worldId,Years.read(r).time.calendar)}
       <label>时间精度<select name="precision">${Characters.options(['未指定','确切','约略','不详'].map(v=>[v,v]),r.time?.precision)}</select></label>
-      ${['start','end'].map(k=>`<label>${k==='start'?'起始':'结束'}序位<input name="${k}" type="number" step="any" value="${esc(r.time?.[k])}"></label>`).join('')}</div>`
+      </div><details><summary>高级：手动时间序位</summary><div class="pair">${['start','end'].map(k=>`<label>${k==='start'?'起始':'结束'}序位<input name="${k}" type="number" step="any" value="${esc(r.time?.[k])}"></label>`).join('')}</div></details>`
     return ''
   }
   function apply(r,f){
     const num=k=>f.get(k)===''?null:Number(f.get(k))
     delete r.position;delete r.time
     if(r.kind==='location')r.position={map:f.get('map').trim(),x:num('x'),y:num('y')}
-    if(r.kind==='event')r.time={calendar:f.get('calendar').trim(),precision:f.get('precision'),start:num('start'),end:num('end')}
+    if(r.kind==='event'){
+      const choice=f.get('calendarChoice'),calendar=choice==='__newEra__'?String(f.get('calendar')||'').trim():String(choice||'').trim()
+      if(choice==='__newEra__'&&!calendar)throw Error('请填写新纪元名称。')
+      r.time={calendar,precision:f.get('precision')||'未指定',start:num('start'),end:num('end')}
+      const result=Years.draft(r,r.worldId)
+      if(result.error)throw Error(result.error)
+      r.time.calendar=result.time.calendar
+      if(r.time.end!=null&&r.time.start==null)r.time.start=result.time.start
+    }
     validate(r)
   }
   function validate(r){

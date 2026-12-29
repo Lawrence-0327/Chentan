@@ -63,3 +63,13 @@ dialog.wiki{width:min(1180px,100vw)}
   #sky{pointer-events:none}
   #sky button{pointer-events:auto}
 }
+
+/* Category operations retain descriptive names in the disclosure menu. */
+.categoryMore{position:relative;display:inline-block;margin:0}
+.categoryMore summary{list-style:none;cursor:pointer}
+.categoryMore summary::-webkit-details-marker{display:none}
+.categoryMore>div{position:absolute;right:0;top:calc(100% + 5px);z-index:7;min-width:130px;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px}
+.categoryMore>div button{display:flex;align-items:center;width:100%;gap:8px;white-space:nowrap;padding:9px 10px;text-align:left;font-size:13px}
+.categoryMore>div button svg{width:16px;height:16px;flex-shrink:0}
+.categoryMore>div [data-act=remove]{border-top:1px solid var(--line)}
+.categoryMore>div button:hover,.categoryMore>div button:focus-visible{background:var(--line)}

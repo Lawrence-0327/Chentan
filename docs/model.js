@@ -73,6 +73,9 @@ const Model = (() => {
           if(!uid(g?.id)||!Array.isArray(g.items)||!g.items.length)invalid()
           for(const m of g.items){
             if(!m||m.id!==null&&!uid(m.id)||typeof m.name!=='string'||!Array.isArray(m.atlas)||m.mapImage&&!(m.mapImage instanceof Blob))invalid()
+            // The bin is an historical snapshot: its target may have been
+            // deleted; it is checked again if the map is restored.
+            if(m.atlas.some(a=>a?.role!==undefined&&!['primary','reference'].includes(a.role)))invalid()
           }
         }
         for(const info of [r.mapInfo,...(r.maps||[]).map(m=>m.info)])if(info&&(!Array.isArray(info.refs)||!info.refs.every(uid)))invalid()
@@ -92,14 +95,17 @@ const Model = (() => {
         for(const m of sheet.atlas){
           const t=ids.get(m.target)
           if(!t||t.worldId!==r.id||!['character','event','location','organization'].includes(t.kind)||!/^[a-f0-9-]{36}$/.test(m.id)||!Array.isArray(m.points)||!m.points.length||m.points.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>100)))invalid()
+          if(m.role!==undefined&&!['primary','reference'].includes(m.role))invalid()
+          if(m.role==='reference'&&(!['location','organization'].includes(t.kind)||m.points.length!==1))invalid()
         }
       }
+      if(r.kind==='world')MapFiles.checkPins(r,id=>ids.get(id))
       if(r.kind==='asset'&&!r.cover)invalid()
       if(r.kind==='idea'){
         if(!Array.isArray(r.photos||[])||(r.photos||[]).some(p=>!(p.blob instanceof Blob)||!/^image\/(png|jpeg|gif|webp)$/.test(p.blob.type)))invalid()
         if(r.draftId){
           const draft=ids.get(r.draftId)
-          if(!draft||draft.worldId!==r.worldId||!['character',...Catalog.kinds].includes(draft.kind))invalid()
+          if(!draft||draft.worldId!==r.worldId||!['character','chapter',...Catalog.kinds].includes(draft.kind))invalid()
         }
       }
       if(r.assetIds!==undefined||r.coverAsset){

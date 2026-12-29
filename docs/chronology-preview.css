@@ -1,0 +1,87 @@
+/* Isolated history-workspace preview: retains the original monochrome archive system. */
+#panel .chronoPreview{--rail:min(32%,365px);margin-top:8px}
+#panel[data-page="5"] .strip{height:63px;min-height:63px}
+#panel .chronoHead{display:flex;justify-content:space-between;align-items:end;gap:22px;flex-wrap:wrap;padding:12px 0 18px;border-bottom:1px solid currentColor}
+#panel .chronoHead h2{font:36px var(--song);margin:4px 0 0}
+.chronoHead small,.chronoStatus,.detailTop small{color:var(--mut);letter-spacing:.08em}
+.chronoHeadActions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#panel .chronoHeadActions select{width:145px;margin:0;padding:9px}
+#panel .viewToggle{display:flex;border:1px solid var(--line)}
+#panel .viewToggle button{padding:9px 14px;min-width:64px}
+#panel .viewToggle [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#panel button.solid{padding:10px 14px}
+.chronoStatus{display:flex;justify-content:space-between;font-size:12px;padding:12px 0 18px}
+.chronoWorkspace{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:22px;align-items:start}
+.chronoMain{min-width:0;border:1px solid var(--line)}
+.chronoControls{display:flex;justify-content:space-between;gap:15px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chronoControls>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#panel .chronoControls input{margin:0;width:auto;padding:8px;font-size:14px;min-width:0}
+#panel .chronoControls input[type=range]{width:100px;padding:0;accent-color:var(--ink)}
+#panel .chronoControls #toYear{width:110px}
+.chronoControls label,.chronoControls output{font-size:13px}
+.chronoLegend{display:flex;gap:10px 18px;flex-wrap:wrap;color:var(--mut);font-size:12px;padding:11px 18px;border-bottom:1px solid var(--line)}
+.chronoHint{margin-left:auto}
+.chronoPreview .chronos{margin-top:0;overflow:visible}
+.chronoEpoch{padding:15px 18px 10px;display:flex;justify-content:space-between;align-items:end;gap:10px;border-top:0;border-bottom:1px solid var(--line)}
+.chronoEpoch h3{font:20px var(--song);margin:4px 0}
+.chronoEpoch small{color:var(--mut)}
+.chronoEpoch button{margin-left:12px;font-family:sans-serif;font-size:13px}
+.chronoMain .yearScroll{padding:38px 0 18px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line)}
+.chronoMain .yearAxis{margin:0 182px 0 28px}
+.chronoMain .moment{margin-top:13px}
+.chronoMain .moment.interval{border-top-width:5px}
+#panel .chronoMain .moment button{min-width:158px;padding:14px 6px 5px;border:1px solid transparent;background:var(--bg);top:0;left:-9px}
+#panel .chronoMain .moment strong{font:16px var(--song);width:154px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .chronoMain .moment small{font-size:12px;color:var(--mut)}
+#panel .chronoMain .moment.picked button{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+#panel .chronoMain .moment.picked small{color:inherit}
+.chronoRows,.unknownYears{padding:10px 18px}
+.chronoRows button,.unknownYears button{display:flex;gap:16px;width:100%;align-items:center;text-align:left;border-top:1px solid var(--line);padding:15px 4px}
+.chronoRows button[aria-current=true],.unknownYears button[aria-current=true]{background:var(--ink);color:var(--bg);padding-left:9px}
+.chronoRows small,.unknownYears small{min-width:92px}
+.chronoRows strong,.unknownYears strong{font:16px var(--song);font-weight:600}
+.unknownYears h4{font-size:14px;margin:5px 0 12px}
+.chronoEmpty{padding:30px 20px;min-height:260px}
+.chronoDetail{position:sticky;top:6px;border:1px solid var(--line);padding:19px 21px;min-width:0;background:var(--bg);max-height:calc(100vh - 102px);overflow-y:auto}
+.detailTop{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:16px}
+.detailTop button{font:24px serif;padding:0!important}
+.detailDate{font-size:13px;color:var(--mut);letter-spacing:0}
+#panel .chronoDetail h3{font:27px/1.4 var(--song);margin:7px 0 9px;overflow-wrap:anywhere}
+.detailMeta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);padding-bottom:10px}
+.detailMeta span{border:1px solid var(--line);padding:3px 7px;color:var(--ink)}
+.detailActions{display:flex;gap:12px;align-items:center;padding:7px 0 13px;border-bottom:1px solid var(--line)}
+.detailGroup{padding:12px 0;border-bottom:1px solid var(--line)}
+.detailGroup h4{font-size:14px;margin:0 0 7px}
+#panel .detailGroup p{margin:0;font:15px/1.65 var(--song);white-space:pre-wrap}
+#panel .detailLink{width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.detailLink small{font-size:12px;color:var(--mut);white-space:nowrap}
+.detailEmpty{padding:34px 0;color:var(--mut)}
+#panel #eventForm{display:block;margin-top:12px}
+#panel #eventForm label{display:block;font-size:13px;margin:7px 0;color:var(--ink)}
+#panel #eventForm input,#panel #eventForm select,#panel #eventForm textarea{width:100%;margin:4px 0 8px;padding:9px;font-size:14px;min-width:0}
+#panel #eventForm textarea{height:100px;resize:vertical}
+.chronoPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#panel #eventForm details{border-top:1px solid var(--line);padding-top:9px;margin:8px 0}
+#panel #eventForm details p{font-size:12px}
+.parseHint{font-size:12px;color:var(--mut);padding:8px;border:1px solid var(--line);overflow-wrap:anywhere}
+.formActions{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+@media(max-width:1000px){.chronoWorkspace{grid-template-columns:minmax(0,1fr) minmax(270px,34%)}.chronoHint{margin-left:0}}
+@media(max-width:720px){#panel .chronoPreview{margin-top:0}.chronoWorkspace{grid-template-columns:1fr}.chronoDetail{position:static;max-height:none;order:-1;min-height:0}.chronoHeadActions{gap:8px}#panel .chronoHead h2{font-size:29px}.chronoStatus{flex-wrap:wrap;gap:5px}.chronoControls{padding:10px}.chronoLegend{padding:8px}.chronoMain .yearAxis{margin-left:24px}.chronoDetail{padding:12px 16px}}
+#panel .chronoDetail{width:100%;align-self:start;position:sticky;top:8px;margin:0;transform:none;left:auto}
+
+/* Only the timeline needs zoom/year-jump affordances. List selection keeps dates legible. */
+#panel .chronoControls[hidden]{display:none!important}
+#panel :is(.chronoRows,.unknownYears) button[aria-current=true] small{color:inherit}
+@media(max-width:720px){#panel .chronoDetail{position:static;max-height:none}}
+
+/* Reuse an existing era or name one without expanding the form unnecessarily. */
+#panel .calendarControl{display:grid;gap:7px;min-width:0}
+#panel .calendarControl .newEraField[hidden]{display:none!important}
+#panel .parseHint.parseWarning{border-left:2px solid currentColor;color:var(--ink);padding-left:8px}
+#panel .eventRelated{border-block:1px solid var(--line);padding:8px 0;margin:7px 0;min-width:0}
+#panel .eventRelated summary{cursor:pointer;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#panel .eventRelated #relatedQuery{width:100%;margin:8px 0;padding:7px 2px}
+#panel #eventRelatedRows{max-height:180px;overflow:auto;min-width:0}
+#panel #eventRelatedRows label{display:flex;align-items:center;gap:8px;padding:5px 0;margin:0;min-width:0;overflow-wrap:anywhere}
+#panel #eventRelatedRows input{width:auto;margin:0;flex:none}
+#panel #eventRelatedRows small{color:var(--mut);font-size:11px}

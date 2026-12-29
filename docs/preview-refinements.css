@@ -1,0 +1,47 @@
+.pen,#format{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.pen .officeIcon,#format .officeIcon{width:34px;min-width:34px;height:34px;padding:5px;display:inline-flex;align-items:center;justify-content:center;position:relative;border-radius:3px}
+.officeIcon svg{height:21px;width:21px;pointer-events:none}
+.officeIcon[aria-pressed=true],.officeIcon.chosen{background:var(--ink);color:var(--bg)}
+.officeIcon:is(:hover,:focus-visible)::after{position:absolute;z-index:10;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;content:attr(data-tip);padding:5px 9px;border:1px solid var(--line);background:var(--ink);color:var(--bg);box-shadow:0 3px 8px #0003;font-size:12px;pointer-events:none}
+.pen .officeIcon:nth-of-type(3),.pen .officeIcon:nth-of-type(6),.pen .officeIcon:nth-of-type(11),.pen .officeIcon:nth-of-type(15),.pen .officeIcon:nth-of-type(20),#format .officeIcon:nth-of-type(4),#format .officeIcon:nth-of-type(7),#format .officeIcon:nth-of-type(15){margin-right:8px;border-right:1px solid var(--line)}
+#capture textarea{min-height:108px}
+section:has(#capture) .inkStudy{height:clamp(50px,10vh,100px);margin:5px 0 14px}
+#assetBatch{border:1px solid var(--line);padding:12px;margin:12px 0}
+#assetBatch summary{cursor:pointer}
+#assetBatch .batchFields{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#assetTargets label[hidden]{display:none}
+
+/* Icon strip: one line, fixed edge arrows, no exposed horizontal scrollbar. */
+#panel :is(.pen,#format){display:block;min-width:0;max-width:100%;padding:5px 0}
+tool-strip{display:grid;grid-template-columns:0 minmax(0,1fr) 0;align-items:center;width:100%;min-width:0}
+tool-strip.overflowing{grid-template-columns:28px minmax(0,1fr) 28px}
+tool-strip .stripViewport{grid-column:2;grid-row:1;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+tool-strip .stripViewport::-webkit-scrollbar{display:none}
+tool-strip .stripContent{display:flex;flex-wrap:nowrap;align-items:center;gap:3px;width:max-content;min-height:36px;padding-inline:2px}
+tool-strip .stripContent>*{flex:none;white-space:nowrap}
+tool-strip :is(#tableTools,[data-grid]):not([hidden]){display:inline-flex;align-items:center;gap:3px;padding-left:5px;border-left:1px solid var(--line)}
+tool-strip [hidden]{display:none!important}
+#panel :is(.pen,#format) tool-strip .officeIcon{flex:none;width:34px;min-width:34px;height:34px;padding:5px;margin:0;vertical-align:middle}
+#panel :is(.pen,#format) tool-strip .stripEdge{grid-row:1;width:26px;height:34px;min-width:0;font-size:14px;padding:0;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;color:var(--ink)}
+#panel :is(.pen,#format) tool-strip .stripEdge:first-child{grid-column:1}
+#panel :is(.pen,#format) tool-strip .stripEdge:last-child{grid-column:3;justify-self:end}
+#panel :is(.pen,#format) tool-strip .stripEdge:hover{background:var(--line);color:var(--ink);opacity:1}
+.stripEdge .triangle{width:0;height:0;border-block:6px solid transparent;border-left:8px solid currentColor}
+.stripEdge .triangle.left{transform:rotate(180deg)}
+/* Native title tooltips remain available above the clipped viewport. */
+tool-strip .officeIcon:is(:hover,:focus-visible)::after{display:none}
+#panel #compose .metaRow,#panel #writer .identity{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+#panel #compose .metaRow label,#panel #writer .identity label,#panel #sheet .inputs>label{min-width:0;margin:0;font-size:14px;line-height:1.4}
+#panel #writer .identity label:first-child{grid-column:1/-1}
+#panel #compose .metaRow :is(input,select),#panel #writer .identity :is(input,select),#panel #sheet .inputs>label :is(input:not([type=checkbox]),select){margin:5px 0 0;min-width:0;width:100%;min-height:38px;padding:7px 8px;box-sizing:border-box}
+#panel #sheet .inputs{gap:10px 16px}
+#panel #sheet .inputs .span,#panel #sheet .inputs>label:has(textarea,[type=file]){grid-column:1/-1}
+#panel #eventForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start}
+#panel #eventForm>label:has([name=name],[name=summary]),#panel #eventForm>:not(label){grid-column:1/-1}
+#panel #eventForm label{margin:0;min-width:0}
+#panel #eventForm :is(input,select,textarea){margin:5px 0 0;min-width:0;width:100%;box-sizing:border-box}
+#panel #eventForm .chronoPair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#panel form.manuscript>.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+@media(max-width:600px){
+ #panel #compose .metaRow,#panel #writer .identity,#panel #eventForm,#panel #eventForm .chronoPair,#panel #sheet .inputs,#panel form.manuscript>.pair{grid-template-columns:minmax(0,1fr)}
+}

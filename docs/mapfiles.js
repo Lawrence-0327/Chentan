@@ -4,12 +4,46 @@ const MapFiles=(()=>{
  const root=w=>({id:null,parent:null,location:w.mapInfo?.placeId||null,name:name(w),mapImage:w.mapImage,mapAssetId:w.mapAssetId,atlas:w.atlas||[],info:w.mapInfo})
  const pages=w=>[...(w.mapImage?[root(w)]:[]),...(w.maps||[])]
  const find=(w,id)=>pages(w).find(m=>m.id===id)
+ // Old point marks have no role and continue to act as the original main pin.
+ const isPrimary=m=>m?.points?.length===1&&(m.role===undefined||m.role==='primary')
+ const primaryPin=(w,target)=>{
+  for(const sheet of pages(w)){const mark=(sheet.atlas||[]).find(a=>a.target===target&&isPrimary(a));if(mark)return {sheet,mark}}
+ }
+ // Existing untyped duplicate pins may live in old imports. Keep all of those
+ // records, use their historical first pin, but don't let typed marks add a
+ // duplicate or rely on an ambiguous primary. A deleted primary must never
+ // leave an active reference behind.
+ function checkPins(world,lookup=Catalog.get){
+  const mains=new Map(),references=new Set()
+  const sheets=[root(world),...(world.maps||[])]
+  for(const sheet of sheets){
+   const local=new Map()
+   for(const mark of sheet.atlas||[]){
+    const record=lookup(mark.target)
+    if(mark.points?.length!==1||record&&!['location','organization'].includes(record.kind))continue
+    const prior=local.get(mark.target),label=record?.name||'此地点或组织'
+    if(prior&&(prior.role!==undefined||mark.role!==undefined))throw Error('「'+label+'」在同一张地图中只能保留一个定位。请先删除重复标记。')
+    if(!prior)local.set(mark.target,mark)
+    if(mark.role==='reference'){references.add(mark.target);continue}
+    if(!isPrimary(mark))continue
+    const group=mains.get(mark.target)||[]
+    if(group.length&&(group.some(a=>a.role!==undefined)||mark.role!==undefined))throw Error('「'+label+'」只能拥有一个主定位。其他地图请选择引用定位。')
+    group.push(mark);mains.set(mark.target,group)
+   }
+  }
+  for(const target of references){
+   const group=mains.get(target)||[],label=lookup(target)?.name||'此地点或组织'
+   if(!group.length)throw Error('「'+label+'」仍有引用定位。请先移除其引用定位，或保留主定位所在地图。')
+   if(group.length>1)throw Error('「'+label+'」存在多个旧版主定位。请先保留唯一主定位，再添加或保留引用定位。')
+  }
+ }
  // location is the owning record. parent is derived from its pin, never the other way around.
  function layout(world){
-  if(world.mapInfo?.placeId&&world.atlas?.some(a=>a.target===world.mapInfo.placeId))throw Error('主图不能属于自身标记的地点，请选择其他地图。')
+  checkPins(world)
+  if(world.mapInfo?.placeId&&world.atlas?.some(a=>a.target===world.mapInfo.placeId&&isPrimary(a)))throw Error('主图不能属于自身标记的地点，请选择其他地图。')
   const pins=new Map()
   for(const m of pages(world))for(const a of m.atlas||[]){
-   if(a.points.length===1&&!pins.has(a.target))pins.set(a.target,m.id)
+   if(isPrimary(a)&&!pins.has(a.target))pins.set(a.target,m.id)
   }
   const maps=(world.maps||[]).map(m=>{
    if(!m.location)return {...m,parent:null,unplaced:false}
@@ -43,7 +77,8 @@ const MapFiles=(()=>{
  function gallery(area,r,back){
   const w=Archive.byId(r.worldId),all=pages(w)
   const owned=all.filter(m=>m.location===r.id)
-  const related=all.filter(m=>m.location!==r.id&&m.info?.refs?.includes(r.id))
+  const reference=m=>(m.atlas||[]).some(a=>a.target===r.id&&a.role==='reference')
+  const related=all.filter(m=>m.location!==r.id&&(m.info?.refs?.includes(r.id)||reference(m)))
   const section=document.createElement('section')
   section.className='placeGallery'
   if(r.kind==='location'){
@@ -53,10 +88,12 @@ const MapFiles=(()=>{
   for(const m of [...owned,...related]){
    const row=document.createElement('div')
    row.className='placeSheet'
-   row.innerHTML=`<button class="sheetName">${m.mapImage?'<img alt="">':''}<span><small>${m.location===r.id?'所属地图':'关联地图'}</small><br>${esc(m.name)}</span></button><button class="enterSheet">进入地图 →</button>`
+   const ownedMap=m.location===r.id,linked=m.info?.refs?.includes(r.id),isReference=reference(m)
+   const labels=[ownedMap?'所属地图':linked?'关联地图':'',isReference?'引用定位':''].filter(Boolean).join(' · ')
+   row.innerHTML=`<button class="sheetName">${m.mapImage?'<img alt="">':''}<span><small>${labels}</small><br>${esc(m.name)}</span></button><button class="enterSheet">${isReference?'查看引用定位':'进入地图'} →</button>`
    if(m.mapImage){const url=URL.createObjectURL(m.mapImage);urls.push(url);row.querySelector('img').src=url}
    row.firstElementChild.onclick=()=>read(w.id,m.id,back,r.kind==='location'?'返回地点':'返回档案')
-   row.lastElementChild.onclick=()=>Atlas.open(w.id,null,m.id,null,null,back)
+   row.lastElementChild.onclick=()=>Atlas.open(w.id,isReference?r.id:null,m.id,null,null,back)
    section.append(row)
   }
   area.querySelector('#prose').after(section)
@@ -133,7 +170,7 @@ const MapFiles=(()=>{
    ${parent?`<h3 class="rule">上级地图</h3><button class="wikiLink" id="parentArticle">${esc(parent.name)}</button>`:''}
    ${place?'<h3 class="rule">所属地点</h3>'+link(place):''}
    <h3 class="rule">关联档案　${pad(refs.length)}</h3>${refs.map(link).join('')||'—'}</div>
-   <div class="paper"><small>世界观百科　/　地图档案</small><h2>${esc(m.name)}</h2><small>${esc(info.tags||'')}</small>
+   <div class="paper"><small>设定百科　/　地图档案</small><h2 class="displayTitleDynamic">${esc(m.name)}</h2><small>${esc(info.tags||'')}</small>
    ${m.mapImage?'<img id="mapPlate" alt="地图底图">':''}
    <p class="abstract" style="white-space:pre-wrap">${esc(info.summary||'尚未填写地图设定。')}</p></div></div>`)
   const show=()=>read(wid,id,back,backLabel)
@@ -219,5 +256,5 @@ const MapFiles=(()=>{
   }
   try{await Archive.save(layout(next));refresh(wid);Desk.utility(4)}catch(e){Desk.notify(e.message)}
  }
- return {layout,selectPlace,assign,gallery,read,name,pages,loose,edit,remove,detach,bin,undo}
+ return {layout,isPrimary,primaryPin,checkPins,selectPlace,assign,gallery,read,name,pages,loose,edit,remove,detach,bin,undo}
 })()

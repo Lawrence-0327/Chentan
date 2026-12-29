@@ -97,7 +97,7 @@ const Bonds=(()=>{
     shown.map((r,i)=>{
      const p=Studio.main(r)
      if(p&&!cache.has(r.id)){cache.set(r.id,URL.createObjectURL(p.blob));urls.push(cache.get(r.id))}
-     return `<g data-person="${r.id}" tabindex="0" role="button" aria-label="${esc(r.name)}"><circle r="${r.id===current?48:40}" fill="#090909" stroke="#aaa"/><clipPath id="crop${i}"><circle r="33"/></clipPath>${p?`<image href="${cache.get(r.id)}" clip-path="url(#crop${i})" x="-34" y="-34" width="68" height="68" preserveAspectRatio="xMidYMin slice"/>`:`<circle r="31" stroke-dasharray="1 4"/><text y="6">${esc(r.name.slice(0,1))}</text>`}<g class="halo" style="animation-delay:-${i*3}s;animation-duration:${12+i%5}s"><circle r="${r.id===current?55:47}" stroke-dasharray="58 10 2 6 16 7 2 9"/><circle r="${r.id===current?55:47}" stroke-dasharray="39 400" stroke-width="1.7" stroke="#fff"/><circle cx="${r.id===current?55:47}" r="3.6" fill="#fff" stroke="none"/></g><path class="reticle" d="M-57 0h13M44 0h13M0 -57v13"/><text y="65">${esc(r.name)}</text></g>`
+     return `<g data-person="${r.id}" tabindex="0" role="button" aria-label="${esc(r.name)}"><circle r="${r.id===current?48:40}" fill="#090909" stroke="#aaa"/><clipPath id="crop${i}"><circle r="33"/></clipPath>${p?`<image href="${cache.get(r.id)}" clip-path="url(#crop${i})" x="-34" y="-34" width="68" height="68" preserveAspectRatio="xMidYMin slice"/>`:`<circle r="31" stroke-dasharray="1 4"/><text y="6">${esc(r.name.slice(0,1))}</text>`}<g class="halo" style="--halo-delay:-${i*3}s;--halo-duration:${12+i%5}s"><circle r="${r.id===current?55:47}" stroke-dasharray="58 10 2 6 16 7 2 9"/><circle r="${r.id===current?55:47}" stroke-dasharray="39 400" stroke-width="1.7" stroke="#fff"/><circle cx="${r.id===current?55:47}" r="3.6" fill="#fff" stroke="none"/></g><path class="reticle" d="M-57 0h13M44 0h13M0 -57v13"/><text y="65">${esc(r.name)}</text></g>`
     }).join('')
    nodes=[...g.querySelectorAll('[data-person]')]
    lines=[...g.querySelectorAll('.orbitEdge')].map((el,i)=>{
@@ -114,15 +114,18 @@ const Bonds=(()=>{
    nodes.forEach(n=>n.classList.toggle('marked',n.dataset.person===id||n.dataset.person===current))
   }
   const mix=(a,b,t)=>a+(b-a)*t
-  let last=0
-  function paint(now=performance.now()){
-   const t=transition&&!paused?Math.max(0,Math.min(1,(now-transition.start)/500)):1
+  // Animation time is local to this chart. Freeze the last painted frame,
+  // rather than replacing it with the layout anchors or wall-clock time.
+  let graphPaused=false,last=0,animationTime=0,realFrame=null
+  function paint(now=animationTime){
+   const t=transition?Math.max(0,Math.min(1,(now-transition.start)/500)):1
    const f=t*t*(3-2*t),points={}
    if(t===1)transition=null
    nodes.forEach((node,i)=>{
-    const id=shown[i].id,p=pos[id],old=transition?.[id],float=!paused&&id!==current&&id!==drag?.id&&id!==hover
-    const x=(old?mix(old.x,p.x,f):p.x)+(float?6*Math.sin(now/(1180+i%8*47)+i):0)
-    const y=(old?mix(old.y,p.y,f):p.y)+(float?8*Math.cos(now/(980+i%7*53)+3*i):0)
+    const id=shown[i].id,p=pos[id],old=transition?.[id],float=id!==current
+    const offsetTime=drag?.id===id?drag.time:now
+    const x=(old?mix(old.x,p.x,f):p.x)+(float?6*Math.sin(offsetTime/(1180+i%8*47)+i):0)
+    const y=(old?mix(old.y,p.y,f):p.y)+(float?8*Math.cos(offsetTime/(980+i%7*53)+3*i):0)
     points[id]={x,y}
     node.setAttribute('transform',`translate(${x} ${y})`)
     node.style.opacity=old?'1':String(f)
@@ -137,7 +140,7 @@ const Bonds=(()=>{
     path.setAttribute('d',`M${x} ${y}L${u} ${v}`)
     label.setAttribute('transform',`translate(${(x+u)/2} ${(y+v)/2}) rotate(${angle})`)
     el.style.visibility=len<110?'hidden':''
-    if(!paused&&hover!==e.a&&hover!==e.b){
+    {
      const k=(now/7600+i*.37)%1
      dot.setAttribute('transform',`translate(${mix(x,u,k)} ${mix(y,v,k)})`)
      reverse?.setAttribute('transform',`translate(${mix(u,x,k)} ${mix(v,y,k)})`)
@@ -145,24 +148,39 @@ const Bonds=(()=>{
    })
   }
   const motionSwitch=root.querySelector('#starMotion')
-  const caption=()=>{motionSwitch.textContent=paused?'开启动效':'暂停动效';motionSwitch.setAttribute('aria-pressed',String(!paused))}
+  const caption=()=>{const label=graphPaused?'开启动效':'暂停动效';motionSwitch.innerHTML=UIIcons.svg(graphPaused?'play':'pause');motionSwitch.title=label;motionSwitch.setAttribute('aria-label',label);motionSwitch.setAttribute('aria-pressed',String(!graphPaused))}
   caption()
-  let frame
+  let frame,skyTransitions=[]
   motionSwitch.onclick=()=>{
    cancelAnimationFrame(frame)
-   toggle(!paused);caption();paint()
-   if(!paused)frame=requestAnimationFrame(tick)
+   if(!graphPaused){
+    // Preserve the interpolated parallax offset as well as CSS rotations.
+    skyTransitions=[...skyLayer.getAnimations(),...[...svg.querySelectorAll(':scope > g[aria-hidden=true]')].flatMap(n=>n.getAnimations())].filter(a=>a.playState==='running')
+    for(const animation of skyTransitions)animation.pause()
+    graphPaused=true;svg.classList.add("graphPaused")
+   }else{
+    graphPaused=false;svg.classList.remove("graphPaused")
+    for(const animation of skyTransitions)if(animation.playState==='paused')animation.play()
+    skyTransitions=[]
+    realFrame=null
+    frame=requestAnimationFrame(tick)
+   }
+   caption()
   }
   function tick(now){
-   if(!svg.isConnected||!panel.open||paused)return
-   if(now-last>(transition?12:24)){paint(now);last=now}
+   if(!svg.isConnected||!panel.open||graphPaused)return
+   if(realFrame===null){realFrame=now;last=now}
+   else if(now-last>(transition?12:24)){
+    animationTime+=Math.min(now-realFrame,100)
+    paint(animationTime);realFrame=now;last=now
+   }
    frame=requestAnimationFrame(tick)
   }
   function change(id){
    if(id===current)return
    const old=camera(),before=pos
    if(!current)panorama=old
-   if(!paused){
+   if(!graphPaused){
     const ghost=g.cloneNode(true)
     ghost.querySelectorAll('[data-person]').forEach(n=>{
      const key=n.dataset.person
@@ -177,9 +195,9 @@ const Bonds=(()=>{
    }
    current=pick.value=id;temporary={};selected=hover=''
    layout();fit(current?null:panorama)
-   transition={start:performance.now()}
+   transition=graphPaused?null:{start:animationTime}
    for(const [key,p] of Object.entries(before)){
-    transition[key]={x:550+((p.x-550)*old.zoom+old.dx-dx)/zoom,y:280+((p.y-280)*old.zoom+old.dy-dy)/zoom}
+    if(transition)transition[key]={x:550+((p.x-550)*old.zoom+old.dx-dx)/zoom,y:280+((p.y-280)*old.zoom+old.dy-dy)/zoom}
    }
    build();paint()
   }
@@ -191,56 +209,61 @@ const Bonds=(()=>{
    const id=e.target.closest('[data-open-person]')?.dataset.openPerson
    if(id)open(id)
   }
-  function menu(id,x,y){
+  function menu(id,x,y,touch=false){
    if(!id||!svg.isConnected)return
    clearTimeout(hold);drag=lastTap=null;selected=id;hover='';highlight()
    const box=document.createElement('dialog')
-   box.className='orbitMenu'
-   box.innerHTML=`<small>${esc(Catalog.get(id).name)}</small><button>查看人物档案</button><button>${current===id?'返回全景':'设为焦点'}</button><button>取消</button>`
+   box.className='orbitMenu'+(touch||innerWidth<600?' sheet':'')
+   box.setAttribute('aria-label',Catalog.get(id).name+' · 人物关系快捷操作')
+   box.innerHTML=`<div class="contextHead"><small>人物关系</small><strong>${esc(Catalog.get(id).name)}</strong></div><button class="contextAction" data-menu="view">${ContextMenuUI.label('查看人物档案')}</button><button class="contextAction" data-menu="focus">${ContextMenuUI.label(current===id?'返回全景':'设为焦点')}</button><button class="contextAction" data-menu="cancel">${ContextMenuUI.label('取消')}</button>`
    panel.append(box);box.onclose=()=>box.remove()
    // The release of a long press may synthesize a click on the new dialog.
-   let pressed=false
+   let pressed=!touch
    box.onpointerdown=()=>{pressed=true}
    box.onclick=e=>{
     if(!pressed&&e.detail)return
-    if(e.target.matches('small'))return
+    const action=e.target.closest('[data-menu]')?.dataset.menu
+    if(!action){
+     const r=box.getBoundingClientRect()
+     if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close()
+     return
+    }
     box.close()
-    if(e.target===box.children[1])open(id)
-    if(e.target===box.children[2])change(current===id?'':id)
+    if(action==='view')open(id)
+    if(action==='focus')change(current===id?'':id)
    }
    box.showModal()
-   box.style.left=Math.max(6,Math.min(x,innerWidth-box.offsetWidth-8))+'px'
-   box.style.top=Math.max(6,Math.min(y,innerHeight-box.offsetHeight-8))+'px'
+   if(!box.classList.contains('sheet'))ContextMenuUI.place(box,x,y)
   }
   pick.onchange=()=>change(pick.value)
   root.querySelector('#panorama').onclick=()=>change('')
   slider.oninput=()=>{transition=null;layout();paint();save()}
-  root.querySelector('#bond').onclick=()=>{const r=Catalog.get(selected||current)||rows[0];Editor.open(r,r.worldId);panel.querySelectorAll('#tabs button')[4].click()}
+  root.querySelector('#bond').onclick=()=>{const r=Catalog.get(selected||current)||rows[0];const snapshot={id:current,selected,panorama,temporary,view:camera()};Editor.open(r,r.worldId,false,null,()=>Charts.relations(w,snapshot));panel.querySelectorAll('#tabs button')[4].click()}
   const scale=n=>{zoom=Math.max(.03,Math.min(6,zoom*Math.pow(1.22,n)));move()}
   root.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>+b.dataset.z?scale(+b.dataset.z):fit())
   svg.onwheel=e=>{e.preventDefault();scale(-Math.sign(e.deltaY))}
   const target=e=>e.target.closest('[data-person]')?.dataset.person
-  svg.oncontextmenu=e=>{e.preventDefault();if(!panel.querySelector('.orbitMenu'))menu(target(e),e.clientX,e.clientY)}
+  svg.oncontextmenu=e=>{e.preventDefault();if(!panel.querySelector('.orbitMenu'))menu(target(e),e.clientX,e.clientY,e.pointerType==='touch')}
   svg.onkeydown=e=>{
    const id=target(e)
    if(!id)return
    if(e.key==='Enter')change(current===id?'':id)
-   if(e.key==='ContextMenu'||e.key===' '){e.preventDefault();const b=e.target.getBoundingClientRect();menu(id,b.left,b.bottom)}
+   if(e.key==='ContextMenu'||e.key===' '||(e.shiftKey&&e.key==='F10')){e.preventDefault();const b=e.target.getBoundingClientRect();menu(id,b.left,b.bottom)}
   }
   svg.onpointerdown=e=>{
    if(e.button||!e.isPrimary)return
    const id=target(e)
-   drag={id,x:e.clientX,y:e.clientY,p:{...pos[id]},dx,dy}
+   drag={id,x:e.clientX,y:e.clientY,p:{...pos[id]},dx,dy,time:animationTime}
    svg.setPointerCapture(e.pointerId)
-   if(id&&e.pointerType!=='mouse')hold=setTimeout(()=>menu(id,e.clientX,e.clientY),520)
+   if(id&&e.pointerType!=='mouse')hold=setTimeout(()=>menu(id,e.clientX,e.clientY,true),520)
   }
-  svg.onpointerleave=()=>{hover='';highlight();skyLayer.style.translate=''}
+  svg.onpointerleave=()=>{hover='';highlight();if(!graphPaused)skyLayer.style.translate=''}
   svg.onpointermove=e=>{
    if(!e.isPrimary)return
    if(!drag){
     const id=target(e)||''
     if(hover!==id){hover=id;highlight()}
-    if(!paused){
+    if(!graphPaused){
      const rect=svg.getBoundingClientRect()
      skyLayer.style.translate=((e.clientX-rect.left)/rect.width-.5)*12+'px '+((e.clientY-rect.top)/rect.height-.5)*8+'px'
     }
@@ -280,7 +303,7 @@ const Bonds=(()=>{
    if(!current)save()
   }
   svg.onpointercancel=()=>{clearTimeout(hold);drag=null;layout();paint()}
-  layout();fit(state.view);build();paint();if(!paused)frame=requestAnimationFrame(tick)
+  layout();fit(state.view);build();paint();if(!graphPaused)frame=requestAnimationFrame(tick)
  }
  return {view,begin,graph}
 })()

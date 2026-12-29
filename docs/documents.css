@@ -31,12 +31,10 @@
 #ordered button:disabled{opacity:.24}
 #ordered [data-drop=before]{box-shadow:inset 0 2px #111}
 #ordered [data-drop=after]{box-shadow:inset 0 -2px #111}
-#releaseButton{font-size:11px;opacity:.75;letter-spacing:.06em}
-#releaseButton:hover{opacity:1}
 #releaseLog{width:min(560px,92vw);max-height:80dvh;background:#f5f5f3;color:#111;border:1px solid;padding:clamp(18px,4vw,38px);font:14px/1.8 sans-serif}
 #releaseLog::backdrop{background:#0008}
 #releaseLog button{float:right;font-size:23px;line-height:1.2}
-#releaseLog h2{font:normal 29px var(--song);letter-spacing:.1em;margin:14px 0 24px}
+#releaseLog h2{font:normal 29px "Chentan Zhaohua Title B Fixed",var(--song);font-weight:400;font-synthesis:none;letter-spacing:.1em;margin:14px 0 24px}
 #releaseLog summary{padding:14px 0;border-top:1px solid #aaa;font:18px var(--song);cursor:pointer}
 #releaseLog p{display:grid;grid-template-columns:62px 1fr;gap:6px;margin:0 0 15px}
 #releaseLog small{line-height:24px;color:#666}
@@ -45,3 +43,41 @@
 #releaseLog .releaseHeading h2{margin:0;font-size:clamp(21px,6vw,29px)}
 #releaseLog .maintainer{font:12px/1.6 var(--song);letter-spacing:.04em;white-space:nowrap}
 @media(max-width:370px){#releaseLog .releaseHeading{column-gap:8px}#releaseLog .maintainer{font-size:11px;letter-spacing:0}}
+
+/* One prominent export action, visible alongside the document heading. */
+#panel .settings .docExportBar{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:6;background:var(--bg);padding:6px 0 9px;border-bottom:1px solid var(--line)}
+#panel .settings .docExportBar>div{min-width:0}
+#panel .settings .docExportBar h2{margin:0 0 3px}
+#panel .settings .docExportBar #saveBook{flex:none;width:auto;min-height:40px;padding:10px 14px;white-space:nowrap}
+@media(max-width:540px){
+ #panel .settings .docExportBar{gap:8px}
+ #panel .settings .docExportBar h2{font-size:25px}
+ #panel .settings .docExportBar #saveBook{padding:10px;min-height:44px;font-size:13px}
+}
+
+/* V1.5 changelog: current highlights, then compact verified release history. */
+#releaseLog .releaseCurrent summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;gap:7px 10px;padding:12px 0 10px;list-style:none}
+#releaseLog .releaseCurrent summary::-webkit-details-marker{display:none}
+#releaseLog .releaseCurrent summary span{min-width:0;overflow-wrap:anywhere}
+#releaseLog .releaseCurrent summary b{font-weight:600}
+#releaseLog time{font:12px/1.4 monospace;color:#666;white-space:nowrap}
+#releaseLog .releaseCurrent summary:after{content:'+';font:14px monospace;justify-self:end;grid-column:3}
+#releaseLog .releaseCurrent[open] summary:after{content:'−'}
+#releaseLog .releaseChanges{margin:0 0 18px;padding:0;list-style:none}
+#releaseLog .releaseChanges li{display:grid;grid-template-columns:minmax(62px,auto) minmax(0,1fr);align-items:baseline;gap:10px;border-top:1px solid #dededb;padding:9px 0;font-size:13px;line-height:1.65}
+#releaseLog .releaseChanges li>b{font-weight:600;text-align:left;letter-spacing:.03em}
+#releaseLog .releaseHistory h3{font:500 14px/1.5 sans-serif;letter-spacing:.09em;border-block:1px solid #aaa;padding:8px 0;margin:0}
+#releaseLog .releaseHistory ol{list-style:none;margin:0;padding:0}
+#releaseLog .releaseHistory li{padding:10px 0;border-bottom:1px solid #dededb}
+#releaseLog .releaseHistory li>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;font-size:12px;line-height:1.4}
+#releaseLog .releaseHistory li strong{font:600 13px/1.4 monospace}
+#releaseLog .releaseHistory li time{margin-left:auto;font-size:11px}
+#releaseLog .releaseHistory li p{display:block;margin:4px 0 0;font:12px/1.6 sans-serif;color:#555}
+#releaseLog .releaseCurrent summary:focus-visible{outline:1px solid #111;outline-offset:3px}
+@media(max-width:480px){
+ #releaseLog .releaseCurrent summary{font-size:16px;gap:4px 8px}
+ #releaseLog .releaseCurrent summary time{font-size:11px}
+ #releaseLog .releaseChanges li{grid-template-columns:62px minmax(0,1fr);gap:6px;padding:8px 0}
+ #releaseLog .releaseHistory li>div{gap:4px 6px}
+ #releaseLog .releaseHistory li time{font-size:10px}
+}

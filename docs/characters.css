@@ -102,3 +102,37 @@ dialog.folio{width:100%;padding:12px 20px 65px}
 #sheet .inputs label{min-width:0}
 #sheet .inputs input{min-width:0}
 }
+
+/* Compact, explicit state controls without adding a second favorites action. */
+.folio .viewModes{display:inline-flex;align-items:center;gap:4px}
+.folio .star.uiIcon{padding:0;min-width:34px;min-height:34px}
+.folio .star[aria-pressed=true] svg{fill:currentColor}
+
+/* V13: progressive role fields, same archive rhythm. */
+#writer .advancedFields,#writer .addField{margin:12px 0;padding:10px 0;border-top:1px solid var(--line)}
+#writer .advancedFields summary,#writer .addField summary{cursor:pointer;color:var(--ink);font-size:14px}
+#writer .advancedFields[open] summary,#writer .addField[open] summary{margin-bottom:10px}
+.searchScope button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+/* V14: compact linked experiences timeline, confined to the character reading pane. */
+.reading .characterChronology{margin:12px 0 0;border:1px solid var(--line);padding:0 12px}
+.reading .characterChronology summary{display:list-item;cursor:pointer;padding:12px 0;font-size:14px;font-weight:600}
+.reading .characterChronology summary small{font-weight:400;color:var(--mut);margin-left:8px}
+.reading .characterChronology summary:focus-visible,.reading .experienceEvent:focus-visible,.reading .experienceTimeline:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.reading .experienceEra{border-top:1px solid var(--line);padding:10px 0 0}
+.reading .experienceEra h4{margin:0 0 9px;color:var(--mut);font-size:12px;letter-spacing:.1em;overflow-wrap:anywhere}
+.reading .experienceEra ol{margin:0 0 10px 5px;padding:0 0 0 11px;border-left:1px solid var(--line);list-style:none}
+.reading .experienceEra li{position:relative;min-width:0}
+.reading .experienceEra li::before{content:"";position:absolute;left:-15px;top:15px;width:7px;height:7px;border-radius:100%;background:var(--bg);border:1px solid var(--mut);pointer-events:none}
+.reading .experienceEvent{display:grid;grid-template-columns:minmax(78px,26%) minmax(0,1fr) auto;gap:10px;align-items:start;text-align:left;width:100%;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.reading .experienceEra li:last-child .experienceEvent{border-bottom:none}
+.reading .experienceDate{font-size:12px;line-height:1.65;color:var(--mut)}
+.reading .experienceEvent strong{font:600 14px/1.6 var(--song)}
+.reading .experienceSummary{display:block;font-size:12px;line-height:1.65;color:var(--mut);margin-top:3px}
+.reading .experienceArrow{line-height:1.65;color:var(--mut)}
+.reading .experienceTimeline{display:block;width:100%;border-top:1px solid var(--line);text-align:left;font-size:13px;padding:11px 0;color:var(--ink)}
+.reading .experienceEmpty{font-size:13px;color:var(--mut);margin:0 0 8px;line-height:1.7}
+@media(max-width:520px){
+  .reading .characterChronology{padding:0 10px}
+  .reading .experienceEvent{grid-template-columns:minmax(64px,27%) minmax(0,1fr) auto;gap:7px}
+}

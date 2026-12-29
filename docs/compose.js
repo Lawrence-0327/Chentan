@@ -6,15 +6,17 @@ const Compose=(()=>{
     ['blockquote','引用'],['hr','分割线'],['table','表格'],['image','插图'],['link','超链接'],['ref','[[ 关联'],['undo','撤销'],['redo','重做']
   ]
   const commands={paragraph:'setParagraph',bold:'toggleBold',italic:'toggleItalic',underline:'toggleUnderline',bulletList:'toggleBulletList',orderedList:'toggleOrderedList',blockquote:'toggleBlockquote',hr:'setHorizontalRule',undo:'undo',redo:'redo',row:'addRowAfter',col:'addColumnAfter',delRow:'deleteRow',delCol:'deleteColumn',delTable:'deleteTable'}
-  const btn=([cmd,name])=>`<button type="button" data-cmd="${cmd}">${name}</button>`
-  function edit(record,w,category='',kind='entry',returnList){
+  const btn=([cmd,name])=>`<button type="button" data-cmd="${cmd}" class="officeIcon" title="${name}" aria-label="${name}" data-tip="${name}">${ToolIcons.svg(cmd)}</button>`
+  function edit(record,w,category='',kind='entry',returnList,backLabel=''){
     const r=record?structuredClone(record):Model.create(kind||'entry','',w)
+    const preferredCategory=k=>Wiki.paths(w).find(([,name])=>name===({location:'地理环境',organization:'组织与势力',event:'历史与纪年'})[k])?.[0]||''
+    let manualCategory=!!record||!!category
     Desk.context(r.kind==='event'?5:3,w)
     r.photos??=[];r.links??=[];r.extra??=[]
     const targets=Catalog.targets(r)
     const root=Wiki.start(`<form id="compose"><div class="bar actions"><button type="button" id="exitWiki">← 返回</button><small id="saveInfo">${record?'已保存':'新档案'}</small><button class="solid">保存档案</button></div>
     <div class="metaRow"><label>档案类型<select name="kind" >${options(Wiki.names(Catalog.kinds),r.kind)}</select></label>
-    <label>所属分类<select name="categoryId">${options([['','未分类'],...Wiki.paths(w)],r.categoryId||category)}</select></label>
+    <label>所属分类<select name="categoryId">${options([['','未分类'],...Wiki.paths(w)],record?(r.categoryId||''):(category||preferredCategory(r.kind)))}</select></label>
     <label>设定状态<select name="status">${Wiki.statusOptions(r.status||'暂定')}</select></label></div>
     <input class="titleInput" name="name" aria-label="标题" placeholder="输入标题" required value="${esc(r.name)}">
     <div class="pair"><input name="alias" aria-label="别名" placeholder="别名" value="${esc(r.alias)}"><input name="tags" aria-label="标签" placeholder="标签，用逗号分隔" value="${esc(r.tags)}"></div>
@@ -25,7 +27,7 @@ const Compose=(()=>{
     <div id="shared"></div><details><summary><span id="coverText">封面与创作备注</span></summary>${r.cover?'<img id="cover" alt="当前封面"><label><input type="checkbox" name="clear">移除封面</label>':''}
     <input type="file" aria-label="封面" name="cover" accept="image/png,image/jpeg,image/webp,image/gif">
     <textarea name="notes" placeholder="创作备注">${esc(r.notes)}</textarea></details>
-    <div id="format">${tools.map(btn).join('')}<span id="tableTools" hidden>${[['row','加行'],['col','加列'],['delRow','删行'],['delCol','删列'],['delTable','删表']].map(btn).join('')}</span></div>
+    <div id="format"><tool-strip><div class="stripViewport" tabindex="0" role="group" aria-label="排版工具"><div class="stripContent">${tools.map(btn).join('')}<span id="tableTools" hidden>${[['row','加行'],['col','加列'],['delRow','删行'],['delCol','删列'],['delTable','删表']] .map(btn).join('')}</span></div></div></tool-strip></div>
     <input type="file" hidden id="insertImage" accept="image/png,image/jpeg,image/webp,image/gif">
     <div id="prose"></div><div class="bar footnote"><small>输入 [[ 引用同世界档案</small><small id="words"></small></div>
     <div id="crossLinks" class="rule"></div></form>
@@ -48,7 +50,7 @@ const Compose=(()=>{
       panel.removeEventListener('click',guard,true);panel.removeEventListener('cancel',guard)
       window.removeEventListener('beforeunload',before);document.removeEventListener('keydown',shortcut,true)
     })
-    $('#exitWiki').onclick=async()=>{if(await leave())record?Wiki.read(record,returnList):(returnList||Wiki.list)()}
+    $('#exitWiki').onclick=async()=>{if(await leave())record?Wiki.read(record,returnList,backLabel):(returnList||Wiki.list)()};if(returnList)panel.querySelector('[data-return]').onclick=async()=>{if(await leave())returnList()}
     form.oninput=mark
     function extras(){
       $('#extras').innerHTML=r.extra.map((x,i)=>`<div class="pair"><input data-extra="${i}" data-key="name" placeholder="字段名" value="${esc(x.name)}"><div class="bar"><textarea data-extra="${i}" data-key="value" placeholder="设定内容">${esc(x.value)}</textarea><button type="button" data-cut="${i}">移除</button></div></div>`).join('')
@@ -59,7 +61,7 @@ const Compose=(()=>{
       $('#special').open=r.kind!=='entry';extras()
     }
     function moduleFields(){
-      $('#coordinates').innerHTML=Collections.metadata(r)
+      $('#coordinates').innerHTML=Collections.metadata(r);if(r.kind==='event')Years.bindCalendar(form,()=>r.worldId)
       $('#pictures').hidden=r.kind==='entry'
       $('#coverText').textContent=r.kind==='organization'?'代表标志与创作备注':'封面与创作备注'
       $('#pictures summary').textContent=({organization:'标志与组织图片',event:'事件图片',location:'场景图与参考图片'})[r.kind]||'参考图片'
@@ -89,11 +91,12 @@ const Compose=(()=>{
         drawGallery();mark()
       }catch(err){failure(err);info.textContent='添加失败'}finally{e.target.value='';busy=false;form.inert=false}
     }
-    $('[name=kind]').onchange=e=>{r.kind=e.target.value;if(r.kind==='event')r.time??=r.savedTime;if(r.kind==='location')r.position??=r.savedPosition;preset();moduleFields();mark()}
+    $('[name=categoryId]').onchange=()=>{manualCategory=true;mark()}
+    $('[name=kind]').onchange=e=>{r.kind=e.target.value;if(!manualCategory)$('[name=categoryId]').value=preferredCategory(r.kind);if(r.kind==='event')r.time??=r.savedTime;if(r.kind==='location')r.position??=r.savedPosition;preset();moduleFields();mark()}
     $('#extras').oninput=e=>{const d=e.target.dataset;r.extra[d.extra][d.key]=e.target.value}
     $('#extras').onclick=e=>{const i=e.target.dataset.cut;if(i!==undefined){r.extra.splice(i,1);extras();mark()}}
     $('#more').onclick=()=>{r.extra.push({name:'',value:''});extras();mark();$('#extras').lastElementChild.querySelector('input').focus()}
-    const targetLabel=x=>Model.kinds[x.kind]+' · '+x.name+' / '+x.id.slice(0,5)
+    const targetLabel=Desk.recordLabel
     if(r.assetIds?.length)Studio.picker($('#shared'),r,mark)
     const connections=Connections.begin(r)
     connections.mount($('#crossLinks'),mark)
@@ -121,7 +124,7 @@ const Compose=(()=>{
       $('#tableTools').hidden=!editor.isActive('table')
       for(const b of root.querySelectorAll('[data-cmd]')){
         const k=b.dataset.cmd
-        b.classList.toggle('chosen',/^h\d$/.test(k)?editor.isActive('heading',{level:+k[1]}):editor.isActive(k))
+        const active=/^h\d$/.test(k)?editor.isActive('heading',{level:+k[1]}):editor.isActive(k);b.classList.toggle('chosen',active);b.setAttribute('aria-pressed',String(active))
       }
       const {$from,empty}=editor.state.selection
       const m=empty&&$from.parent.textBetween(0,$from.parentOffset,'\n','\ufffc').match(/\[\[([^\[\]\n\ufffc]*)$/)
@@ -156,9 +159,9 @@ const Compose=(()=>{
     change(ed,false)
     MediaPool.connect($('#insertImage'),$('#format'))
     $('#insertImage').onchange=e=>{addImage(e.target.files[0]);e.target.value=''}
-    $('#format').onmousedown=e=>e.preventDefault()
+    $('#format').onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()}
     $('#format').onclick=async e=>{
-      const k=e.target.dataset.cmd
+      const k=e.target.closest('[data-cmd]')?.dataset.cmd
       if(!k)return
       const chain=ed.chain().focus()
       if(k==='image')return $('#insertImage').click()
@@ -199,7 +202,7 @@ const Compose=(()=>{
         const doc=ed.getJSON(),used=new Set()
         Catalog.visit(doc,n=>{if(n.type==='illustration')used.add(n.attrs.id)})
         await connections.save({...r,doc,body:ed.getText(),photos:r.photos.filter(p=>p.gallery||used.has(p.id))},additional)
-        dirty=false;refresh();Wiki.read(Catalog.get(r.id),returnList)
+        dirty=false;refresh();Wiki.read(Catalog.get(r.id),returnList,backLabel)
       }catch(err){failure(err);info.textContent='保存失败'}finally{busy=false;form.inert=false}
     }
   }

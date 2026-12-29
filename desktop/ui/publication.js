@@ -4,10 +4,10 @@ const Publication=(()=>{
   Desk.context(2,initial?.worldId||'')
   const root=Characters.mount('<div class="pub"></div>')
   const box=root.firstElementChild, bar=panel.querySelector('.mast')
-  bar.querySelector('small').textContent='档案出版　/　PUBLICATION'
+  bar.querySelector('small').textContent='档案出版　/　PUBLICATION';panel.querySelector('.strip small').textContent='档案出版　/　PUBLICATION';panel.querySelector('.strip b').textContent='P';bar.querySelector('[data-nav]').insertAdjacentHTML('beforeend','<option value="publication">档案出版</option>');bar.querySelector('[data-nav]').value='publication'
   bar.querySelector('[data-return]').onclick=()=>initial?Characters.read(initial):Desk.home()
   const check=(name,label,on=true)=>`<label><input type="checkbox" name="${name}" ${on?'checked':''}>${label}</label>`
-  box.innerHTML=`<figure><canvas aria-label="角色卡预览"></canvas></figure><div><div class="pubTabs"><strong>角色卡</strong><button id="documentsTab">档案文档</button></div><h2>角色设定卡</h2><p>用于阅读与分享。迁移或恢复资料请使用「数据备份」。</p><small>E X P O R T　 S T U D I O</small>
+  box.innerHTML=`<figure><canvas aria-label="角色卡预览"></canvas></figure><div><div class="pubTabs"><strong>角色卡</strong><button id="documentsTab">档案文档</button></div><h2 class="displayTitleFixed">角色设定卡</h2><p>用于阅读与分享。迁移或恢复资料请使用「数据备份」。</p><small>E X P O R T　 S T U D I O</small>
    <label>01　选择角色<select name="person"></select></label>
    <h4>02　排版模板</h4><div class="themes">${themes.map((t,i)=>`<button aria-pressed="${!i}"><i></i>${t}</button>`).join('')}</div>
    <h4>03　展示内容</h4><div class="duo">${check('title','姓名与英文名')+check('facts','身份、年龄、身高')+check('picture','角色主图')+check('quote','角色题词')+check('world','所属世界',false)+check('water','平铺水印',false)}</div>
@@ -27,7 +27,7 @@ const Publication=(()=>{
    $('person').innerHTML=Characters.options(options,initial?.id)
    draw()
   }
-  bar.onchange=e=>e.target===scope?list():Desk.route(+e.target.value,scope.value)
+  bar.onchange=e=>e.target===scope?list():e.target.value==='publication'?null:Desk.route(+e.target.value,scope.value)
   const tabs=[...box.querySelectorAll('.themes button')]
   tabs.forEach((tab,i)=>tab.onclick=()=>{theme=i;tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===tab)));draw()})
   async function draw(){

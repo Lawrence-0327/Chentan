@@ -18,7 +18,7 @@ const Connections=(()=>{
     const inbound=()=>sources().flatMap(x=>(changes.get(x.id)||x.links).flatMap((l,i)=>l.target===r.id?[{source:x,i,l}]:[]))
     function mount(box,mark){
       const candidates=Catalog.targets(r).filter(t=>r.kind!=='character'||Catalog.isPage(t))
-      const label=t=>t?Model.kinds[t.kind]+' · '+t.name+' / '+t.id.slice(0,5):'已删除'
+      const label=Desk.recordLabel
       box.innerHTML=`<h3>关联档案</h3><div id="assigned"></div>
         <div class="pair"><select id="target" aria-label="关联目标">${Characters.options([['','选择同世界档案'],...candidates.map(t=>[t.id,label(t)])],'')}</select>
         <input id="role" list="roleList" aria-label="关系说明" placeholder="选择或填写关系说明"><datalist id="roleList"></datalist></div>
@@ -77,7 +77,7 @@ const Connections=(()=>{
     box.className='decision mapFile linkPicker'
     box.innerHTML=`<form><small>LINKS　/　${esc(place.name)}</small><h3>添加关联档案</h3>
       <input type="search" aria-label="搜索档案" placeholder="搜索名称、类型或标签" autofocus>
-      <div class="mapRefs">${candidates.map(t=>`<label><input type="checkbox" name="target" value="${t.id}"><small>${esc(Model.kinds[t.kind])}</small>　${esc(t.name)}</label>`).join('')}</div>
+      <div class="mapRefs">${candidates.map(t=>`<label><input type="checkbox" name="target" value="${t.id}"><small>${esc(Model.kinds[t.kind])}${Desk.displayId(t)?' · '+esc(Desk.displayId(t)):''}</small>　${esc(t.name)}</label>`).join('')}</div>
       <p role="status"></p><label>关系名称（选填）<input name="role" placeholder="如：常住人物、所属势力"></label>
       <div class="bar"><button type="button">取消</button><button class="solid" disabled>确认添加</button></div></form>`
     document.body.append(box)
@@ -88,7 +88,7 @@ const Connections=(()=>{
       let visible=0
       checks.forEach((el,i)=>{
         const t=candidates[i]
-        el.parentElement.hidden=![t.name,Model.kinds[t.kind],t.tags].join(' ').toLowerCase().includes(term)
+        el.parentElement.hidden=![Desk.recordLabel(t),t.tags].join(' ').toLowerCase().includes(term)
         if(!el.parentElement.hidden)visible++
       })
       const count=checks.filter(el=>el.checked).length

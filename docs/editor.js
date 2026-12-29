@@ -23,7 +23,7 @@ const Editor=(()=>{
     Desk.context(2,w)
     const list=templatesFor(w)
     const root=mount(`<div class="bar"><button data-back>← 角色库</button><button class="solid" data-create>＋ 新建模板</button></div>
-      <h2>角色模板</h2><select aria-label="模板世界">${worldOptions(w)}</select>
+      <h2 class="displayTitleFixed">角色模板</h2><select aria-label="模板世界">${worldOptions(w)}</select>
       <p>模板保存字段类型、顺序、选项和可见性，不包含人物资料。</p>
       ${list.map((t,i)=>`<div class="bar rule"><strong>${esc(t.name)}</strong><button data-use="${i}">使用模板</button><button data-modify="${i}">编辑</button><button data-delete="${i}">删除</button></div>`).join('')||'<p>还没有模板。</p>'}`)
     root.onchange=e=>templates(e.target.value)
@@ -38,7 +38,7 @@ const Editor=(()=>{
       }
     }
   }
-  function open(record,w,isTemplate=false,base=null){
+  function open(record,w,isTemplate=false,base=null,returnTo=null,returnView=null){
     Desk.context(2,w)
     const r=record?structuredClone(record):Model.create(isTemplate?'template':'character','',w)
     r.fields??=base?structure(base.fields):defaults(r)
@@ -47,7 +47,7 @@ const Editor=(()=>{
     const saveBonds=Bonds.begin(r)
     r.photos??=[]
     dirty=false
-    let tab=0,manage=isTemplate,template=base?.id||''
+    let tab=0,manage=isTemplate,template=base?.id||'',advanced=!!record||!!base
     const root=mount(`<form id="writer">
       <div class="bar actions"><button type="button" data-do="cancel">← 返回</button><small id="status">${record?'已保存':'新档案'}</small>
       ${isTemplate?'':'<button type="button" data-do="extract">另存为模板</button>'}
@@ -56,7 +56,8 @@ const Editor=(()=>{
       <label>所属世界<select name="worldId">${worldOptions(w)}</select></label>
       ${isTemplate?'':'<label>字段模板<select name="template"></select></label>'}</div>
       ${isTemplate?'':`<label>角色题词（选填）<input name="epigraph" maxlength="100" value="${esc(r.epigraph)}" placeholder="一句独白、台词或判词"></label>`}<div class="writing"><div id="tabs"></div><div id="sheet"></div></div></form>`)
-    const form=root.querySelector('form'),sheet=form.querySelector('#sheet'),tabs=form.querySelector('#tabs'),status=form.querySelector('#status')
+    const form=root.querySelector('form'),sheet=form.querySelector('#sheet'),tabs=form.querySelector('#tabs'),status=form.querySelector('#status'); if(returnTo){panel.querySelector('[data-return]').onclick=async()=>{if(await leave())returnTo()};form.querySelector('[data-do=cancel]').textContent='← 返回人物关系'}
+    function readBack(r){Characters.read(r);if(returnView)Desk.bindBack(returnView.fn,returnView.label)}
     function templateSelect(){
       if(!isTemplate)form.elements.template.innerHTML=options([['',record?'当前结构':'标准角色'],...templatesFor(r.worldId).map(t=>[t.id,t.name])],template)
     }
@@ -90,7 +91,7 @@ const Editor=(()=>{
     }
     function targets(entries,current){
       return Archive.all().filter(x=>x.worldId===r.worldId&&x.id!==r.id&&(!x.deleted||current===x.id)&&
-        (x.kind==='character'||entries&&Catalog.isPage(x))).map(x=>[x.id,(x.deleted?'已删除 · ':'')+Model.kinds[x.kind]+' · '+x.name+' / '+x.id.slice(0,5)])
+        (x.kind==='character'||entries&&Catalog.isPage(x))).map(x=>[x.id,(x.deleted?'已删除 · ':'')+Model.kinds[x.kind]+' · '+x.name+' / '+(Desk.displayId(x)||Model.kinds[x.kind])])
     }
     function relations(){
       return r.relations.map((x,i)=>`<div class="bond"><div class="bar">${pad(i+1)}　关联人物 ${button('unlink','移除关系',i)}</div>
@@ -115,10 +116,15 @@ const Editor=(()=>{
       const tools=![4,5].includes(tab)
       sheet.innerHTML=`<div class="bar"><h3>${chapters[tab]}</h3>${isTemplate||!tools?'':button('manage',manage?'完成编排':'管理字段')}</div>`+
         (tab===0&&!isTemplate&&!manage?`<label>档案正文<textarea name="body">${esc(r.body)}</textarea></label>`:'')+
-        (tab===4?relations()+'<div class="rule" id="crossLinks"></div>':tab===5?photos():`<div class="inputs">${group.map(i=>field(r.fields[i],i,group)).join('')}</div>
-        <div class="addField rule"><h3>新增字段</h3><div class="inputs"><input placeholder="字段名称" id="fieldName">
+        (tab===4?relations()+'<div class="rule" id="crossLinks"></div>':tab===5?photos():`${tab===0&&!isTemplate&&!manage?(()=>{
+          const core=group.filter(i=>['英文名','别名','性别','年龄','职业','人物定位','标签'].includes(r.fields[i].key))
+          const extra=group.filter(i=>!core.includes(i))
+          return '<div class="inputs">'+core.map(i=>field(r.fields[i],i,group)).join('')+'</div>'+(extra.length?'<details class="advancedFields" '+(advanced?'open':'')+'><summary>更多基础字段（'+extra.filter(i=>!r.fields[i].hidden).length+' 项）</summary><div class="inputs">'+extra.map(i=>field(r.fields[i],i,group)).join('')+'</div></details>':'')
+        })():`<div class="inputs">${group.map(i=>field(r.fields[i],i,group)).join('')}</div>`}
+        <details class="addField rule" ${manage?'open':''}><summary>新增自定义字段</summary><div class="inputs"><input placeholder="字段名称" id="fieldName">
         <select aria-label="字段类型" id="fieldType">${options(Object.entries(types),'text')}</select></div>
-        <input hidden id="choices" placeholder="选项，用逗号分隔">${button('add','＋ 添加字段')}</div>`)
+        <input hidden id="choices" placeholder="选项，用逗号分隔">${button('add','＋ 添加字段')}</details>`)
+      sheet.querySelector('.advancedFields')?.addEventListener('toggle',e=>{advanced=e.target.open});
       if(tab===5&&r.assetIds?.length)Studio.picker(sheet,r,mark)
       if(tab===4)connections.mount(sheet.querySelector('#crossLinks'),mark)
     }
@@ -184,7 +190,7 @@ const Editor=(()=>{
       const fields=r.fields
       switch(a){
         case 'cancel':
-          if(await leave()){dirty=false;isTemplate?templates(w):record?Characters.read(record):Characters.library(w)}
+          if(await leave()){dirty=false;returnTo?returnTo():isTemplate?templates(w):record?readBack(record):Characters.library(w)}
           return
         case 'tab':tab=i;manage=isTemplate;draw();panel.scrollTop=0;return
         case 'manage':manage=!manage;draw();return
@@ -248,8 +254,9 @@ const Editor=(()=>{
         busy=true;form.inert=true;status.textContent='保存中…'
         await saveBonds(connections)
         dirty=false;refresh(r.worldId)
-        if(isTemplate)templates(r.worldId)
-        else Characters.read(people.find(x=>x.id===r.id))
+        if(returnTo)returnTo()
+        else if(isTemplate)templates(r.worldId)
+        else readBack(people.find(x=>x.id===r.id))
       }catch(err){failure(err);status.textContent='保存失败'}finally{busy=false;form.inert=false}
     }
   }

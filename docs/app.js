@@ -7,6 +7,7 @@ function refresh(preferred=localStorage.selectedWorld){
   people=all.filter(r=>r.kind==='character')
   const index=worlds.findIndex(w=>w.id===preferred)
   choose(index>=0?index:0)
+  Desk.syncHomeCreate()
 }
 function choose(i){
   prev.disabled=next.disabled=worlds.length<2
@@ -58,17 +59,31 @@ function list(k){
 function chaptersFound(q){
   return Desk.all('chapter','').filter(x=>(x.name+' '+x.body).toLowerCase().includes(q.toLowerCase())).map(x=>`<button class="item" onclick="Desk.visit('${x.id}')"><small>章节</small>${esc(x.name)}</button>`).join('')
 }
-function search(){
+function search(world=Desk.currentWorld()||worlds[selected]?.id||'',q='',mode=world?'current':'all',returnFn){
   Desk.tool(0)
-  show('<h2>搜索档案</h2><input autofocus placeholder="名称、编号、标签或正文"><div id=results>'+items(0)+items(1)+Wiki.search('')+Studio.search('')+chaptersFound('')+'</div>'+toolsLink+'')
-  panel.querySelector('input').oninput=e=>results.innerHTML=items(0,e.target.value)+items(1,e.target.value)+Wiki.search(e.target.value)+Studio.search(e.target.value)+chaptersFound(e.target.value)||'未找到相关档案'
+  show(`<h2 class="displayTitleFixed">搜索档案</h2><div class="searchScope bar" role="group" aria-label="搜索范围">${world&&Archive.byId(world)?'<button data-search-scope="current">当前世界 · '+esc(Archive.byId(world).name)+'</button>':''}<button data-search-scope="all">全部世界</button></div><input autofocus aria-label="搜索档案" placeholder="名称、编号、标签或正文" value="${esc(q)}"><div id="results"></div>${toolsLink}`)
+  const section=panel.querySelector('section'),input=section.querySelector('input'),results=section.querySelector('#results');if(returnFn)Desk.bindBack(returnFn,'原页面')
+  function draw(){
+    const term=input.value.trim().toLowerCase()
+    section.querySelectorAll('[data-search-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.searchScope===mode)))
+    const rows=Archive.active().filter(r=>!['category','template'].includes(r.kind)&&(mode==='all'||r.id===world||r.worldId===world)&&
+      [Desk.recordLabel(r),r.body,r.tags,r.english,r.alias,r.summary,r.category,r.author,r.folder,r.source,r.url,r.license,r.notes,r.legacyCode,r.doc?Catalog.text(r.doc):'',(r.extra||[]).map(x=>[x.name,x.value].join(' ')).join(' '),r.kind==='character'?Characters.keywords(r):''].join(' ').toLowerCase().includes(term))
+    results.innerHTML=rows.map(r=>`<button class="item" data-search-record="${r.id}"><small>${esc(Model.kinds[r.kind])} · ${esc(Archive.byId(r.worldId)?.name||'')}${Desk.displayId(r)?' / '+esc(Desk.displayId(r)):''}</small>${esc(r.name)}</button>`).join('')||'<div class="vacant">未找到相关档案。可调整关键词或搜索范围。</div>'
+  }
+  input.oninput=draw
+  section.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return
+    if(b.dataset.searchScope){mode=b.dataset.searchScope;draw()}
+    if(b.dataset.searchRecord){const value=input.value,top=panel.scrollTop;Desk.follow(b.dataset.searchRecord,()=>{search(world,value,mode,returnFn);Desk.restoreScroll(top)},'搜索结果')}
+  }
+  draw()
 }
 function overview(w,i){
   const {counts,recent}=Archive.stats(w)
   const fields=Object.entries(Model.fields).filter(([key])=>!['name','code','body','english'].includes(key)&&w[key])
   return '<dl>'+fields.map(([key,label])=>'<dt>'+label+'</dt><dd>'+esc(w[key])+'</dd>').join('')+'</dl>'+
     '<div class=stats>'+counts.map(([label,n])=>'<div><strong>'+pad(n)+'</strong>'+label+'</div>').join('')+'</div>'+
-    '<div class="flex rule"><button onclick="Wiki.open(worlds['+i+'].id)">世界观百科 ↗</button><button onclick="Wiki.newPage(worlds['+i+'].id)">＋ 新建词条</button></div>'+
+    '<div class="flex rule"><button onclick="Wiki.open(worlds['+i+'].id)">设定百科 ↗</button><button onclick="Wiki.newPage(worlds['+i+'].id)">＋ 新建词条</button></div>'+
     Desk.worldNav(w)+Collections.shortcuts(w)+Studio.shortcuts(w)+
     '<div class=flex><button onclick="Characters.library(worlds['+i+'].id)">角色档案 ↗</button><button onclick="edit(1,-1,'+i+')">＋ 新建角色</button></div>'+(items(1,'',w.id)||'暂无角色')+
     '<h3 class=rule>最近编辑</h3>'+recent.map(r=>{
@@ -85,13 +100,13 @@ function detail(k,i){
   const r=data(k)[i]
   Desk.context(1,r.id,r);choose(i)
   const parent=worlds.findIndex(w=>w.id===r.worldId)
-  show('<div class=flex><button onclick="list('+k+')">← '+(k?'角色':'世界')+'档案</button><button onclick="edit('+k+','+i+')">编辑</button></div><br>'+
+  show('<div class=flex><button data-action="back" onclick="list('+k+')">← '+(k?'角色':'世界')+'档案</button><button onclick="edit('+k+','+i+')">编辑</button></div><br>'+
     (Studio.cover(r)?'<img id=cover alt="世界封面">':'')+(r.emblem?'<img id=emblem alt="代表图">':'')+
-    '<small>'+id(k,i)+(k?'':'　/　世界概览')+'</small><h2>'+esc(r.name)+'</h2><small>'+esc(r.english)+'</small><p>'+esc(r.body)+'</p>'+
+    '<small>'+id(k,i)+(k?'':'　/　世界概览')+'</small><h2 class="displayTitleDynamic">'+esc(r.name)+'</h2><small>'+esc(r.english)+'</small><p>'+esc(r.body)+'</p>'+
     (k?'<button onclick="detail(0,'+parent+')">所属世界　'+esc(worlds[parent].name)+' ↗</button>':overview(r,i)))
   const link=document.createElement('button')
   link.className='atlasGate'
-  link.innerHTML='<span><small>WORLD　/　ATLAS</small>世界舆图</span><span>'+(Archive.mapPages(r).length?Archive.mapPages(r).length+' 张地图':'新建地图')+'　→</span>'
+  link.innerHTML='<span><small>WORLD　/　ATLAS</small><b class="displayTitleFixed">世界舆图</b></span><span>'+(Archive.mapPages(r).length?Archive.mapPages(r).length+' 张地图':'新建地图')+'　→</span>'
   link.onclick=()=>Atlas.open(r.id)
   panel.querySelector('section .flex').after(link)
   displayImages(r)
@@ -111,12 +126,12 @@ function edit(k,i=-1,w=selected){
   const body=k?inputField('name','角色名称',r.name)+'<label>所属世界<select name="worldId">'+worlds.map(o=>'<option value="'+o.id+'" '+(o.id===r.worldId?'selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>'+inputField('body','档案正文',r.body):
     renderFields(fields.slice(0,4))+'<details><summary>世界设定与标签</summary>'+renderFields(fields.slice(4))+'</details>'+
     '<details><summary>封面与代表图</summary>'+Object.entries(Model.images).filter(([k])=>k!=='mapImage'||!r.mapImage).map(([key,label])=>'<label>'+label+'<input type=file name="'+key+'" accept="image/png,image/jpeg,image/gif,image/webp"></label>'+(r[key]?'<img id="'+key+'" alt="'+label+'"><label><input type=checkbox name="remove'+key+'">移除'+label+'</label>':'')).join('')+'</details>'
-  show('<h2>'+(i<0?'新建':'编辑')+(k?'角色':'世界')+'</h2><form>'+body+'<div class="flex actions"><button class=solid>保存档案</button>'+(i>=0?'<button type=button onclick="removeEntry('+k+','+i+')">删除</button>':'')+'</div></form>')
+  show('<h2>'+(i<0?'新建':'编辑')+(k?'角色':'世界')+'</h2><form>'+body+'<div class="flex actions"><button class=solid>保存档案</button>'+(!k&&i<0?'<button type=submit data-continue>保存并继续新建</button>':'')+(i>=0?'<button type=button onclick="removeEntry('+k+','+i+')">删除</button>':'')+'</div></form>')
   displayImages(r)
   panel.querySelector('form').onsubmit=async e=>{
     e.preventDefault()
     const form=e.target, button=form.querySelector('.solid')
-    button.disabled=true
+    if(form.inert)return;form.inert=true;button.disabled=true
     try{
       const values=new FormData(form), next={...r}
       for(const key of k?['name','worldId','body']:Object.keys(Model.fields)) next[key]=key==='body'?values.get(key):values.get(key).trim()
@@ -133,8 +148,8 @@ function edit(k,i=-1,w=selected){
       }
       await Archive.save(next)
       refresh(k?next.worldId:next.id)
-      if(panel.open&&form.isConnected)detail(k,data(k).findIndex(o=>o.id===next.id))
-    }catch(err){failure(err)}finally{button.disabled=false}
+      if(panel.open&&form.isConnected){Desk.clearTouch();if(e.submitter?.hasAttribute('data-continue'))edit(0);else detail(k,data(k).findIndex(o=>o.id===next.id))}
+    }catch(err){failure(err)}finally{button.disabled=false;form.inert=false}
   }
 }
 async function removeEntry(k,i){
@@ -145,7 +160,7 @@ async function removeEntry(k,i){
 }
 function backupPanel(){
   Desk.tool(5)
-  show('<h2>数据备份与恢复</h2><p>备份用于恢复和迁移资料。制作可阅读、分享的文档或角色卡，请使用「档案出版」。档案仅保存在当前浏览器。请定期下载备份，尤其在清除站点数据或更换设备前。</p><button class=solid onclick="Backup.download().catch(failure)">备份全部数据（JSON） ↓</button> <button onclick="Backup.download(null,true).catch(failure)">完整备份（ZIP） ↓</button><p>JSON 和 ZIP 均含世界、角色、百科、灵感、素材、原图及软删除记录。ZIP 将原图单独存放。未分配世界的灵感只进入全量备份。单世界可在概览底部备份。</p>'+
+  show('<h2 class="displayTitleFixed">数据备份与恢复</h2><p>备份用于恢复和迁移资料。制作可阅读、分享的文档或角色卡，请使用「档案出版」。档案仅保存在当前浏览器。请定期下载备份，尤其在清除站点数据或更换设备前。</p><button class=solid onclick="Backup.download().catch(failure)">备份全部数据（JSON） ↓</button> <button onclick="Backup.download(null,true).catch(failure)">完整备份（ZIP） ↓</button><p>JSON 和 ZIP 均含世界、角色、百科、灵感、素材、原图及软删除记录。ZIP 将原图单独存放。未分配世界的灵感只进入全量备份。单世界可在概览底部备份。</p>'+
     '<form class=rule><label>导入备份<input type=file required accept=".json,.zip" name="source"></label><label>恢复方式<select name="mode"><option value="merge">合并导入（保留本地）</option><option value="replace">覆盖同 ID 世界（保留其他世界）</option></select></label><p>合并跳过未变化的世界。存在版本差异时保留独立副本，编号冲突自动重排。覆盖仅替换备份中同 ID 的世界及其中全部档案、同 ID 的未分配灵感。保留其他世界。</p><button class=solid>读取并恢复</button></form>')
   panel.querySelector('form').onsubmit=async e=>{
     e.preventDefault()

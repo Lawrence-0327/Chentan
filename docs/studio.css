@@ -50,3 +50,80 @@
 .studioTitle small{display:none}
 }
 @media(max-width:560px){#inbox span{display:none}.tools{gap:12px}}
+
+.studioTitle .viewModes,.assetViews{display:inline-flex;align-items:center;gap:4px}
+.assetViews{grid-column:1/-1;justify-content:flex-end}
+.noteTools{align-items:center;gap:6px 10px}
+.noteTools [aria-pressed=true] svg{stroke-width:2.2}
+.noteTools [data-action=favorite][aria-pressed=true] svg{fill:currentColor}
+
+/* Studio v11 – compact quick recording and material commands. */
+#panel:has(#capture) .studioSplit{gap:4%}
+#panel:has(#capture) .studioTitle{margin-bottom:8px}
+#panel:has(#capture) #capture textarea{min-height:108px;height:108px;margin:6px 0 8px;padding-block:8px}
+#panel:has(#capture) #capture .quickCapture{margin:0 0 8px;gap:8px}
+#panel:has(#capture) #capture .addPic{margin:0 0 8px;padding:10px;font-size:13px;min-height:38px}
+#panel:has(#capture) #ideaImages:empty{display:none}
+#panel:has(#capture) .ideaMetadata{border-block:1px solid var(--line);margin:8px 0;padding:0}
+#panel:has(#capture) .ideaMetadata summary{cursor:pointer;padding:10px 0;font-size:14px;line-height:1.5}
+#panel:has(#capture) .ideaMetadata summary small{display:inline-block;color:var(--mut);font-size:11px;margin-left:6px;letter-spacing:0}
+#panel:has(#capture) .ideaMetadata[open] summary{margin-bottom:4px}
+#panel:has(#capture) .ideaMetadata label{font-size:12px}
+#panel:has(#capture) .ideaFilters{gap:8px;grid-template-columns:minmax(0,1fr) minmax(102px,auto);margin:0 0 10px}
+#panel:has(#capture) .ideaFilters :is(input,select){min-width:0;margin:0;padding:8px;min-height:36px;font-size:13px}
+#panel:has(#capture) #notesList article{padding-block:12px 10px}
+#panel:has(#capture) #notesList p{margin:8px 0}
+#panel:has(#assetGrid) .studioTitle{margin-bottom:4px}
+#panel:has(#assetGrid) .collectionTitle{margin:6px 0 10px}
+#panel:has(#assetGrid) .assetFilters{grid-template-columns:minmax(150px,2fr) repeat(3,minmax(88px,1fr)) auto;align-items:center;gap:8px;margin:0 0 10px}
+#panel:has(#assetGrid) .assetFilters :is(input,select){margin:0;padding:8px;min-height:36px;font-size:13px;min-width:0;width:100%}
+#panel:has(#assetGrid) .assetFilters .assetViews{grid-column:auto;justify-content:flex-end;white-space:nowrap;gap:4px}
+#panel:has(#assetGrid) #assetUpload{border:1px solid var(--line);padding:0;margin:8px 0}
+#panel:has(#assetGrid) #assetUpload summary{cursor:pointer;min-height:38px;padding:10px 12px;line-height:1.4;font-size:14px}
+#panel:has(#assetGrid) #assetUpload summary span{font-weight:500}
+#panel:has(#assetGrid) #assetUpload summary small{margin-left:10px;color:var(--mut);font-size:11px;font-weight:400;letter-spacing:0}
+#panel:has(#assetGrid) #assetUpload[open] summary{border-bottom:1px solid var(--line)}
+#panel:has(#assetGrid) #assetUpload #batch{margin:0;padding:8px 12px 0}
+#panel:has(#assetGrid) #assetUpload #batch>p{margin:0 0 8px}
+#panel:has(#assetGrid) .over #assetUpload>summary{background:var(--ink);color:var(--bg)}
+#panel:has(#assetGrid) .over #assetUpload>summary small{color:inherit}
+#panel:has(#assetGrid) #assetBatch{margin:8px 0}
+#panel:has(#assetGrid) #assetGrid{margin-top:14px}
+@media(max-width:1050px){
+ #panel:has(#assetGrid) .assetFilters{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+ #panel:has(#assetGrid) .assetFilters input{grid-column:1/-1}
+}
+@media(max-width:620px){
+ #panel:has(#assetGrid) .assetFilters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #panel:has(#assetGrid) .assetFilters .assetViews{justify-content:flex-start}
+ #panel:has(#assetGrid) #assetUpload summary small,#panel:has(#capture) .ideaMetadata summary small{display:inline-block;margin-left:5px}
+ #panel:has(#capture) .ideaMetadata summary small{font-size:10px}
+}
+
+#panel:has(#assetGrid) .assetHeading{align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 10px}
+#panel:has(#assetGrid) .assetHeadingName,#panel:has(#assetGrid) .assetHeadingActions{display:flex;align-items:center;gap:10px;min-width:0}
+#panel:has(#assetGrid) .assetHeadingName{flex-wrap:wrap}
+#panel:has(#assetGrid) .assetHeadingName h2{margin-block:6px}
+#panel:has(#assetGrid) .assetHeadingName small{white-space:nowrap}
+#panel:has(#assetGrid) .assetHeadingActions button{white-space:nowrap;min-height:34px}
+@media(max-width:620px){
+ #panel:has(#assetGrid) .assetHeading{padding-bottom:6px}
+ #panel:has(#assetGrid) .assetHeadingName{gap:4px 8px}
+ #panel:has(#assetGrid) .assetHeadingName h2{margin-block:4px}
+ #panel:has(#assetGrid) .assetHeadingActions{gap:6px}
+}
+
+/* V13: make idea-to-chapter and legacy reference actions explicit. */
+#capture .ideaConvert label{display:block;font-size:13px}
+#capture .ideaConvert #draftWorkHint{display:block;color:var(--mut);font-size:12px;line-height:1.5;margin:0 0 10px}
+#assetTargets .assetTargetName{min-width:0;overflow-wrap:anywhere}
+#assetTargets .assetTargetName small{display:block;color:var(--mut);font-size:11px;line-height:1.4;letter-spacing:0}
+#assetTargets select{width:min(58%,210px);max-width:100%;font-size:12px}
+@media(max-width:600px){
+ #assetTargets label{align-items:flex-start;flex-wrap:wrap;gap:2px}
+ #assetTargets label .assetTargetName{flex-basis:100%}
+ #assetTargets select{width:100%;max-width:100%;margin:2px 0 10px}
+ #capture .ideaConvert .compact{gap:8px}
+}
+#capture .ideaConvert.rule{margin-top:10px;padding-top:12px}
+#capture .ideaConvert>button[type=submit]{min-height:42px;margin-top:4px}

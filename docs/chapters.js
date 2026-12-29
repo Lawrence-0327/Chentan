@@ -40,7 +40,7 @@ const Chapters=(()=>{
   box.querySelector('.solid').onclick=()=>edit('add',-1).catch(failure)
   draw()
  }
- function library(host,w,open,initial){
+ function library(host,w,open,initial,layout){
   const worldsIn=w?[get(w)]:worlds
   const scope=(world,id)=>w?id:world+':'+id
   const values=(fn)=>worldsIn.flatMap(world=>fn(world.id).map(item=>[scope(world.id,item.id),(w?'':world.name+' · ')+item.name]))
@@ -58,7 +58,12 @@ const Chapters=(()=>{
    const ids=new Set(visible.map(c=>c.id))
    const render=(rows,depth)=>rows.map(c=>{
     const name=categories(c.worldId).find(x=>x.id===c.groupId)?.name
-    return `<button class="item" data-id="${c.id}" style="padding-left:${Math.min(depth,4)*12}px"><small>${get(c.parentId)?'└ 支线':'主线'}　${pad(c.order)} · ${esc(label(c))}${name?' / '+esc(name):''}</small>${esc(c.name)} <small>${wordCount(c)} 字</small></button>`+render(visible.filter(x=>x.parentId===c.id),depth+1)
+    const branch=get(c.parentId)?'└ 支线':'主线'
+    const meta=branch+' · '+(label(c)||'')+(name?' / '+name:'')
+    const entry=layout==='index'
+     ?`<button class="item chapterIndexRow" data-id="${c.id}" title="${esc(c.name)}" style="--chapter-depth:${Math.min(depth,4)}"><span class="chapterIndexNo">${esc(pad(c.order))}</span><span class="chapterIndexInfo"><span class="chapterIndexName">${esc(c.name)}</span><small class="chapterIndexMeta" title="${esc(meta)}">${esc(meta)}</small></span><small class="chapterIndexWords">${wordCount(c)} 字</small></button>`
+     :`<button class="item" data-id="${c.id}" style="padding-left:${Math.min(depth,4)*12}px"><small>${branch}　${pad(c.order)} · ${esc(label(c))}${name?' / '+esc(name):''}</small>${esc(c.name)} <small>${wordCount(c)} 字</small></button>`
+    return entry+render(visible.filter(x=>x.parentId===c.id),depth+1)
    }).join('')
    target.innerHTML=render(visible.filter(c=>!ids.has(c.parentId)),0)||'<p>暂无匹配章节</p>'
    target.querySelectorAll('button').forEach(b=>b.onclick=()=>open(get(b.dataset.id)))
@@ -67,9 +72,10 @@ const Chapters=(()=>{
   return book
  }
  function index(root,w,write){
-  const host=root.querySelector('.story .rule')
+  const story=root.querySelector('.story');story.classList.add('chapterIndex')
+  const host=story.querySelector('.rule')
   host.innerHTML='<div class="bar"><button data-manage="works">管理作品</button><button data-manage="chapterGroups">管理分类</button></div><div></div>'
-  const book=library(host.lastChild,w,c=>Desk.visit(c.id))
+  const book=library(host.lastChild,w,c=>Desk.visit(c.id),undefined,'index')
   host.querySelectorAll('[data-manage]').forEach(b=>b.onclick=async()=>{
    const world=await Desk.pick(w)
    if(world)manage(world,b.dataset.manage,()=>Charts.narrative(world))
@@ -93,21 +99,66 @@ const Chapters=(()=>{
   }
   workId.onchange=sync;sync()
  }
- function outline(root,ed,c,save){
-  connections(root,c,save)
+ function outline(root,ed,c,save,follow){
+  connections(root,ed,c,save,follow)
   const form=root.querySelector('.manuscript')
   const wrap=document.createElement('div')
   wrap.className='writingGrid'
   form.before(wrap)
-  wrap.innerHTML='<div class="rail siblings"><small>01　作品与章节</small><div></div></div><div class="rail outline"><small>02　本章大纲</small><div class="bar"><button>全部展开</button><button>全部收起</button></div><div class="outlineRows"></div></div>'
+  const paths={
+   shelves:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M5.5 8h1M5.5 12h1"/>',
+   outline:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M15 4v16M5 8h7M8 12h4M8 16h4"/>',
+   expand:'<path d="M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6"/>',
+   shrink:'<path d="M3 9h6V3M21 9h-6V3M9 21v-6H3M15 21v-6h6"/>',
+   unfold:'<path d="M6 5l6 5 6-5M6 14l6 5 6-5"/>',
+   fold:'<path d="M6 10l6-5 6 5M6 19l6-5 6 5"/>'
+  }
+  const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+paths[k]+'</svg>'
+  const icon=(k,label,extra='')=>`<button type="button" class="writingIcon" aria-label="${label}" title="${label}" data-tip="${label}" ${extra}>${svg(k)}</button>`
+  wrap.innerHTML='<div class="rail siblings" id="chapter-siblings"><small>01　作品与章节</small><div></div></div><div class="rail outline" id="chapter-outline"><small>02　本章大纲</small><div class="bar">'+icon('unfold','全部展开')+icon('fold','全部收起')+'</div><div class="outlineRows"></div></div>'
   wrap.append(form)
-  const bar=document.createElement('div');bar.className='bar sideSwitch';bar.innerHTML='<button>作品与章节</button><button>本章大纲</button>'
+  const bar=document.createElement('div');bar.className='bar sideSwitch';
+  bar.innerHTML=icon('shelves','作品与章节','aria-controls="chapter-siblings"')+icon('outline','本章大纲','aria-controls="chapter-outline"')+(save?icon('expand','沉浸码字（Esc 退出）','data-writing-focus aria-pressed="false"'):'')
   wrap.before(bar)
   const side=wrap.firstElementChild,nav=side.nextElementSibling
+  const describe=(button,label)=>{button.setAttribute('aria-label',label);button.title=label;button.dataset.tip=label}
   for(const [i,col] of [side,nav].entries()){
-   const key='chapter.side.'+i
+   const key='chapter.side.'+i,button=bar.children[i],name=i?'本章大纲':'作品与章节'
    col.hidden=innerWidth<980||localStorage.getItem(key)==='off'
-   bar.children[i].onclick=()=>{col.hidden=!col.hidden;localStorage.setItem(key,col.hidden?'off':'on')}
+   function sync(){
+    button.setAttribute('aria-pressed',String(!col.hidden));button.setAttribute('aria-expanded',String(!col.hidden))
+    describe(button,(col.hidden?'展开':'收起')+name)
+   }
+   button.onmousedown=e=>e.preventDefault()
+   button.onclick=()=>{col.hidden=!col.hidden;localStorage.setItem(key,col.hidden?'off':'on');sync()}
+   sync()
+  }
+  const focusButton=bar.querySelector('[data-writing-focus]')
+  if(focusButton){
+   let transition=0
+   focusButton.onmousedown=e=>e.preventDefault()
+   focusButton.onclick=()=>{
+    const host=root.closest('dialog')
+    if(!host)return
+    const top=host.scrollTop,hostTop=host.getBoundingClientRect().top
+    const anchor=[...form.querySelectorAll('.storyText .ProseMirror > *')].find(el=>el.getBoundingClientRect().bottom>hostTop+80&&el.getBoundingClientRect().top<hostTop+host.clientHeight)
+    const offset=anchor?.getBoundingClientRect().top
+    const active=wrap.classList.toggle('writingFocus')
+    focusButton.innerHTML=svg(active?'shrink':'expand')
+    focusButton.setAttribute('aria-pressed',String(active))
+    describe(focusButton,active?'退出沉浸码字（Esc）':'沉浸码字（Esc 退出）')
+    const seq=++transition
+    requestAnimationFrame(()=>{
+     if(seq!==transition||!form.isConnected)return
+     if(anchor?.isConnected)host.scrollTop+=anchor.getBoundingClientRect().top-offset
+     else host.scrollTop=top
+    })
+   }
+   root.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&wrap.classList.contains('writingFocus')&&e.target.closest('dialog')===root.closest('dialog')){
+     e.preventDefault();e.stopPropagation();focusButton.click()
+    }
+   },true)
   }
   library(side.lastChild,c.worldId,async item=>{
    if(save&&item.id===c.id)return
@@ -135,7 +186,7 @@ const Chapters=(()=>{
    const key=JSON.stringify(heads.map(h=>[h.level,h.text]))
    if(last!==key){last=key;render()}else highlight()
   }
-  nav.querySelectorAll('.bar button').forEach((b,i)=>b.onclick=()=>{closed=new Set(i?heads.keys():[]);render()})
+  nav.querySelectorAll('.bar button').forEach((b,i)=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{closed=new Set(i?heads.keys():[]);render()}})
   rows.onclick=e=>{
    const {fold,jumpHead}=e.target.dataset
    if(fold!==undefined){closed.has(+fold)?closed.delete(+fold):closed.add(+fold);render()}
@@ -159,12 +210,14 @@ const Chapters=(()=>{
    groups.get(k).push(c)
   }
   const row=(a,extra='')=>`<button class="refRow" onclick="Desk.follow('${a.id}')">${esc(a.name)}<small>${esc(extra)}　→</small></button>`
-  return `<div class="backRefs"><h3 class="rule">档案反向引用　${incoming.length}</h3>${[true,false].map(isChar=>{
+  return `<div class="backRefs"><h3 class="rule">其他档案反向引用　${incoming.length}</h3>${[true,false].map(isChar=>{
    const items=incoming.filter(a=>(a.kind==='character')===isChar)
    return items.length?`<h4>${isChar?'人物档案':'设定百科'}（${items.length}）</h4>${items.map(a=>row(a,Connections.labels(a,r.id))).join('')}`:''
-  }).join('')||'<p>暂无档案引用</p>'}<h3 class="rule">故事编撰　${chapters.length}</h3>${[...groups.values()].map(items=>'<h4>'+esc(label(items[0]))+'</h4>'+items.map(a=>row(a)).join('')).join('')||'<p>暂无章节引用</p>'}</div>`
+  }).join('')||'<p>暂无其他档案引用</p>'}<h3 class="rule">章节引用　${chapters.length}</h3>${[...groups.values()].map(items=>'<h4>'+esc(label(items[0]))+'</h4>'+items.map(a=>row(a)).join('')).join('')||'<p>暂无章节引用</p>'}</div>`
  }
- function connections(root,c,save){
+ // Display the same-world archive type and ordinal, never a truncated UUID.
+ const targetLabel=t=>Desk.recordLabel(t)
+ function connections(root,ed,c,save,follow){
   const host=document.createElement('details')
   host.className='chapterLinks'
   const at=root.querySelector('.storyTools')||root.querySelector('.storyText')
@@ -174,20 +227,23 @@ const Chapters=(()=>{
   host.ontoggle=()=>localStorage.setItem(key,host.open?'open':'closed')
   if(save)c.links??=[]
   function draw(){
-   const ids=new Set((c.links||[]).map(l=>l.target))
+   const manual=new Set((c.links||[]).map(l=>l.target)),body=new Map()
+   Catalog.visit(ed.getJSON(),n=>{if(n.type==='reference')body.set(n.attrs.id,(body.get(n.attrs.id)||0)+1)})
+   const ids=new Set([...manual,...body.keys()])
    const targets=Catalog.targets(c),items=targets.filter(a=>ids.has(a.id))
-   host.innerHTML=`<summary>本章关联档案（${items.length}）</summary>${items.length?'':'<p>暂无关联档案（0）</p>'}${[true,false].map(isChar=>{
-    const group=items.filter(a=>(a.kind==='character')===isChar)
-    return group.length?`<h4>${isChar?'人物档案':'设定百科'}（${group.length}）</h4>${group.map(a=>`<div class="refRow"><button type="button" data-open="${a.id}">${esc(a.name)}</button>${save?`<button type="button" data-cut="${a.id}">移除</button>`:''}</div>`).join('')}`:''
-   }).join('')}${save?'<button type="button" data-add>＋ 添加关联</button>':''}`
+   const summary='本章关联档案（'+items.length+'）'
+   host.innerHTML=`<summary>${summary}</summary><p class="chapterRefHint">正文引用 ${items.filter(a=>body.has(a.id)).length} 份 · 手动关联 ${items.filter(a=>manual.has(a.id)).length} 份（同一档案只计一次）</p>${items.length?'':'<p>暂无关联档案（0）</p>'}${['character','entry','location','organization','event'].map(kind=>{
+    const group=items.filter(a=>a.kind===kind)
+    return group.length?`<h4>${kind==='character'?'人物档案':Model.kinds[kind]}（${group.length}）</h4>${group.map(a=>`<div class="refRow"><button type="button" data-open="${a.id}">${esc(targetLabel(a))}</button><small>${body.has(a.id)?'正文 '+body.get(a.id)+' 处':''}${body.has(a.id)&&manual.has(a.id)?' · ':''}${manual.has(a.id)?'手动关联':''}</small>${save&&manual.has(a.id)?`<button type="button" data-cut="${a.id}" title="仅移除手动关联">移除</button>`:''}</div>`).join('')}`:''
+   }).join('')}${save?'<button type="button" data-add>＋ 添加关联</button><p class="chapterRefHint">正文引用请使用 [[ 或工具栏图标；在正文中删除引用不会删除原档案。</p>':''}`
    host.onclick=async e=>{
-    const d=e.target.dataset
-    if(d.open&&(!save||await save()))Desk.follow(d.open,save?()=>Charts.write(get(c.id),c.worldId):null,c.name||'返回章节')
+    const d=e.target.closest('button')?.dataset||{}
+    if(d.open)follow?follow(d.open):Desk.follow(d.open)
     if(d.cut){c.links=c.links.filter(l=>l.target!==d.cut);Desk.touch();draw()}
     if(d.add!==undefined){
-     const candidates=targets.filter(a=>!ids.has(a.id))
-     const box=Manuscript.dialog('关联档案',`<input type="search" placeholder="搜索档案"><div class="choices">${candidates.map(a=>`<label class="refRow">${esc(a.name)} · ${Model.kinds[a.kind]}<input type="checkbox" value="${a.id}"></label>`).join('')||'<p>暂无可添加的档案</p>'}</div><button class="solid">确认添加</button>`)
-     box.querySelector('input').oninput=e=>box.querySelectorAll('label').forEach(l=>l.hidden=!l.textContent.includes(e.target.value.trim()))
+     const candidates=targets.filter(a=>!manual.has(a.id))
+     const box=Manuscript.dialog('关联档案',`<input type="search" placeholder="搜索档案"><div class="choices">${candidates.map(a=>`<label class="refRow">${esc(targetLabel(a))}<input type="checkbox" value="${a.id}"></label>`).join('')||'<p>暂无可添加的档案</p>'}</div><button class="solid">确认添加</button>`)
+     box.querySelector('input').oninput=e=>box.querySelectorAll('label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()))
      box.querySelector('.solid').onclick=()=>{
       for(const input of box.querySelectorAll(':checked'))c.links.push({target:input.value,label:''})
       box.close();Desk.touch();draw()
@@ -195,7 +251,17 @@ const Chapters=(()=>{
     }
    }
   }
+  let last=''
+  ed.on('update',()=>{const refs=[];Catalog.visit(ed.getJSON(),n=>{if(n.type==='reference')refs.push(n.attrs.id)});const next=JSON.stringify(refs);if(next!==last){last=next;draw()}})
   draw()
  }
- return {index,meta,outline,label,references}
+ document.addEventListener('cancel',e=>{
+  if(e.target.id!=='panel')return
+  const active=e.target.querySelector('.writingGrid.writingFocus')
+  if(active){
+   e.preventDefault();e.stopImmediatePropagation()
+   active.previousElementSibling?.querySelector('[data-writing-focus]')?.click()
+  }
+ },true)
+ return {index,meta,outline,label,references,targetLabel}
 })()
